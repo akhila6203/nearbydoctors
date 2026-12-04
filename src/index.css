@@ -1,0 +1,41 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html { font-size: 16px; scroll-behavior: smooth; }
+  body {
+    margin: 0;
+    min-width: 320px;
+    @apply font-sans text-base text-slate-700 bg-white antialiased;
+  }
+  h1, h2, h3, h4 { @apply font-bold text-navy; }
+  button, input, select, textarea { font: inherit; }
+  button { cursor: pointer; }
+  ::selection { background: #aaf0d2; color: #013a26; }
+}
+
+@layer components {
+  .container-x { @apply mx-auto w-full max-w-[1440px] px-4 sm:px-6 lg:px-8 3xl:max-w-[1560px]; }
+  .btn { @apply inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-full px-6 py-3 font-semibold transition; }
+  .btn-primary { @apply btn bg-brand-700 text-white hover:bg-brand-800; }
+  .btn-navy { @apply btn bg-navy text-white hover:bg-navy-light; }
+  .btn-outline { @apply btn border border-brand-700 bg-white text-brand-800 hover:bg-brand-50; }
+  .field { @apply w-full rounded-xl border border-slate-200 bg-white px-4 py-3 text-slate-700 outline-none transition focus:border-brand-500 focus:ring-2 focus:ring-brand-100; }
+  .eyebrow { @apply font-bold uppercase tracking-wider text-brand-700; }
+  .section-title { @apply text-3xl font-extrabold leading-tight text-navy sm:text-4xl; }
+  .card { @apply rounded-2xl border border-slate-100 bg-white shadow-card; }
+}
+
+.hero-surface {
+  background:
+    radial-gradient(circle at 78% 18%, rgba(111, 228, 183, .38), transparent 30%),
+    radial-gradient(circle at 4% 80%, rgba(213, 247, 232, .9), transparent 34%),
+    linear-gradient(115deg, #effcf6 0%, #f8fffc 55%, #e4f8ee 100%);
+}
+@keyframes popup-in { from { transform: translateY(-12px); opacity: 0; } to { transform: translateY(0); opacity: 1; } }
+@keyframes drawer-in { from { transform: translateX(-100%); } to { transform: translateX(0); } }
+@keyframes popup-right { from { transform: translateX(40px); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+.popup-panel { animation: popup-in .2s ease-out; }
+.popup-right { animation: popup-right .25s ease-out; }
+.drawer-panel { animation: drawer-in .25s ease-out; }
