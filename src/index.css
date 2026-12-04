@@ -39,3 +39,13 @@
 .popup-panel { animation: popup-in .2s ease-out; }
 .popup-right { animation: popup-right .25s ease-out; }
 .drawer-panel { animation: drawer-in .25s ease-out; }
+
+/* Hide scrollbar but keep scrolling enabled */
+.scrollbar-hide {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none;
+}

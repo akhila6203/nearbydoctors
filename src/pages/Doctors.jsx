@@ -43,6 +43,7 @@ export default function Doctors() {
   const speciality = params.get("speciality") || "";
   const gender = params.get("gender") || "";
   const area = params.get("area") || "";
+  const language = params.get("language") || "";
   const sort = params.get("sort") || "distance";
 
   // City: by default the city of the doctor nearest to the selected header location. "all" = every city.
@@ -64,14 +65,29 @@ export default function Doctors() {
   const cityDoctors = useMemo(() => (city ? doctors.filter((d) => d.city === city) : doctors), [doctors, city]);
   const areas = useMemo(() => countBy(cityDoctors, "area"), [cityDoctors]);
 
+  const languages = useMemo(() => {
+  const counts = new Map();
+
+  cityDoctors.forEach((doctor) => {
+    (doctor.languages || []).forEach((lang) => {
+      counts.set(lang, (counts.get(lang) || 0) + 1);
+    });
+  });
+
+  return [...counts.entries()].sort((a, b) =>
+    a[0].localeCompare(b[0])
+  );
+}, [cityDoctors]);
+
   const filtered = useMemo(() => {
     const term = q.trim().toLowerCase();
     const list = cityDoctors.filter((d) =>
-      (!area || d.area === area) &&
-      (!speciality || d.speciality === speciality) &&
-      (!gender || d.gender === gender) &&
-      (!term || `${d.name} ${d.clinic} ${d.area} ${d.city} ${specialityName(d.speciality)}`.toLowerCase().includes(term))
-    );
+  (!area || d.area === area) &&
+  (!speciality || d.speciality === speciality) &&
+  (!gender || d.gender === gender) &&
+  (!language || (d.languages || []).includes(language)) &&
+  (!term || `${d.name} ${d.clinic} ${d.area} ${d.city} ${specialityName(d.speciality)} ${(d.languages || []).join(" ")}`.toLowerCase().includes(term))
+);
     const sorters = {
       distance: (a, b) => a.distance - b.distance,
       experience: (a, b) => b.experience - a.experience,
@@ -79,13 +95,17 @@ export default function Doctors() {
       fee: (a, b) => a.fee - b.fee
     };
     return [...list].sort(sorters[sort] || sorters.distance);
-  }, [cityDoctors, q, area, speciality, gender, sort]);
+  }, [cityDoctors, q, area, speciality, gender, language, sort]);
 
   const chips = [
     city && { label: `City: ${city}`, clear: () => chooseCity("") },
     area && { label: `Location: ${area}`, clear: () => set("area", "") },
     speciality && { label: `Speciality: ${specialityName(speciality)}`, clear: () => set("speciality", "") },
     gender && { label: `Gender: ${gender}`, clear: () => set("gender", "") },
+    language && {
+      label: `Language: ${language}`,
+      clear: () => set("language", "")
+    },
     q && { label: `Search: ${q}`, clear: () => set("q", "") }
   ].filter(Boolean);
 
@@ -101,14 +121,14 @@ export default function Doctors() {
       </div>
 
       <Group title="City" onReset={() => chooseCity("")}>
-        <div className="max-h-52 overflow-y-auto pr-1">
+       <div className="max-h-52 overflow-y-auto scrollbar-hide pr-1">
           <Radio name="city" checked={!city} onChange={() => chooseCity("")} label="All cities" count={doctors.length} />
           {cities.map(([name, count]) => <Radio key={name} name="city" checked={city === name} onChange={() => chooseCity(name)} label={name} count={count} />)}
         </div>
       </Group>
 
       <Group title="Location" onReset={() => set("area", "")}>
-        <div className="max-h-56 overflow-y-auto pr-1">
+        <div className="max-h-56 overflow-y-auto scrollbar-hide pr-1">
           <Radio name="area" checked={!area} onChange={() => set("area", "")} label={city ? `All of ${city}` : "All locations"} count={cityDoctors.length} />
           {areas.map(([name, count]) => <Radio key={name} name="area" checked={area === name} onChange={() => set("area", name)} label={name} count={count} />)}
         </div>
@@ -116,7 +136,7 @@ export default function Doctors() {
       </Group>
 
       <Group title="Speciality" onReset={() => set("speciality", "")}>
-        <div className="max-h-64 overflow-y-auto pr-1">
+        <div className="max-h-64 overflow-y-auto scrollbar-hide pr-1">
           <Radio name="speciality" checked={!speciality} onChange={() => set("speciality", "")} label="All specialities" />
           {specialities.map((s) => <Radio key={s.slug} name="speciality" checked={speciality === s.slug} onChange={() => set("speciality", s.slug)} label={s.name} />)}
         </div>
@@ -129,6 +149,29 @@ export default function Doctors() {
           <Radio name="gender" checked={gender === "Male"} onChange={() => set("gender", "Male")} label="Male" />
         </div>
       </Group>
+
+      <Group title="Languages" onReset={() => set("language", "")}>
+        <div className="max-h-56 overflow-y-auto scrollbar-hide pr-1">
+          <Radio
+            name="language"
+            checked={!language}
+            onChange={() => set("language", "")}
+            label="All languages"
+          />
+
+          {languages.map(([name, count]) => (
+            <Radio
+              key={name}
+              name="language"
+              checked={language === name}
+              onChange={() => set("language", name)}
+              label={name}
+              count={count}
+            />
+          ))}
+        </div>
+      </Group>
+
     </div>
   );
 
