@@ -10,7 +10,10 @@ import {
 } from "lucide-react";
 
 import { useLocationContext } from "../context/LocationContext";
-import { POPULAR_AREAS } from "../services/locationService";
+import {
+  POPULAR_AREAS,
+  searchPlaceSuggestions
+} from "../services/locationService";
 
 export default function LocationPopup() {
   const {
@@ -26,6 +29,8 @@ export default function LocationPopup() {
   } = useLocationContext();
 
   const [query, setQuery] = useState("");
+  const [suggestions, setSuggestions] = useState([]);
+const [suggestionsLoading, setSuggestionsLoading] = useState(false);
 
   useEffect(() => {
     if (!popupOpen) return;
@@ -44,6 +49,47 @@ export default function LocationPopup() {
     };
   }, [popupOpen, closePopup, setError]);
 
+
+  // Live location suggestions
+useEffect(() => {
+  const q = query.trim();
+
+  if (!popupOpen || q.length < 3) {
+    setSuggestions([]);
+    setSuggestionsLoading(false);
+    return;
+  }
+
+  const controller = new AbortController();
+
+  const timer = setTimeout(async () => {
+    setSuggestionsLoading(true);
+
+    try {
+      const results = await searchPlaceSuggestions(
+        q,
+        controller.signal
+      );
+
+      setSuggestions(results);
+    } catch (error) {
+      if (error.name !== "AbortError") {
+        setSuggestions([]);
+      }
+    } finally {
+      if (!controller.signal.aborted) {
+        setSuggestionsLoading(false);
+      }
+    }
+  }, 400);
+
+  return () => {
+    clearTimeout(timer);
+    controller.abort();
+  };
+}, [query, popupOpen]);
+
+
   if (!popupOpen) return null;
 
   const submit = (e) => {
@@ -56,6 +102,19 @@ export default function LocationPopup() {
 
     searchLocation(query.trim());
   };
+
+  const selectSuggestion = (place) => {
+  applyLocation({
+    label: place.label,
+    pincode: place.pincode,
+    lat: place.lat,
+    lng: place.lng
+  });
+
+  setSuggestions([]);
+  setQuery("");
+  closePopup();
+};
 
   const handlePopularArea = (area) => {
     applyLocation({
@@ -136,7 +195,7 @@ export default function LocationPopup() {
         <div className="min-h-0 flex-1 overflow-y-auto overscroll-contain px-5 py-5 sm:px-6">
 
           {/* LOCATION SEARCH */}
-          <form onSubmit={submit}>
+          <form onSubmit={submit} className="relative">
             <label
               htmlFor="location-search"
               className="mb-2 block text-sm font-bold text-navy"
@@ -175,6 +234,52 @@ export default function LocationPopup() {
                 {busy ? "..." : "Search"}
               </button>
             </div>
+                        {query.trim().length >= 3 && (
+              <div className="absolute left-0 right-0 top-full z-50 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-xl">
+
+                {suggestionsLoading && (
+                  <p className="px-4 py-3 text-sm text-slate-500">
+                    Searching locations...
+                  </p>
+                )}
+
+                {!suggestionsLoading && suggestions.length > 0 && (
+                  <div className="max-h-64 overflow-y-auto">
+                    {suggestions.map((place, index) => (
+                      <button
+                        key={`${place.label}-${index}`}
+                        type="button"
+                        onClick={() => selectSuggestion(place)}
+                        className="flex w-full items-start gap-3 border-b border-slate-100 px-4 py-3 text-left transition last:border-0 hover:bg-brand-50"
+                      >
+                        <MapPin
+                          size={19}
+                          className="mt-1 shrink-0 text-brand-700"
+                        />
+
+                        <span className="min-w-0">
+                          <span className="block font-semibold text-navy">
+                            {place.label}
+                          </span>
+
+                          {place.pincode && (
+                            <span className="mt-0.5 block text-xs text-slate-500">
+                              Pincode: {place.pincode}
+                            </span>
+                          )}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                )}
+
+                {!suggestionsLoading && suggestions.length === 0 && (
+                  <p className="px-4 py-3 text-sm text-slate-500">
+                    No matching locations found.
+                  </p>
+                )}
+              </div>
+            )}
           </form>
 
           {/* GPS LOCATION */}
@@ -315,84 +420,3 @@ export default function LocationPopup() {
 
 
 
-
-
-
-
-// import { useEffect, useState } from "react";
-// import { LocateFixed, MapPin, Search, X } from "lucide-react";
-// import { useLocationContext } from "../context/LocationContext";
-// import { POPULAR_AREAS } from "../services/locationService";
-
-// /** Popup opened from the top-header location. Only asks for location (area / pincode / GPS). */
-// export default function LocationPopup() {
-//   const { popupOpen, closePopup, location, searchLocation, detectLocation, applyLocation, busy, error, setError } = useLocationContext();
-//   const [query, setQuery] = useState("");
-
-//   useEffect(() => {
-//     if (!popupOpen) return undefined;
-//     setQuery("");
-//     const onKey = (e) => e.key === "Escape" && closePopup();
-//     window.addEventListener("keydown", onKey);
-//     return () => window.removeEventListener("keydown", onKey);
-//   }, [popupOpen]); // eslint-disable-line react-hooks/exhaustive-deps
-
-//   if (!popupOpen) return null;
-
-//   const submit = (e) => {
-//     e.preventDefault();
-//     searchLocation(query);
-//   };
-
-//   return (
-//     <div className="fixed inset-0 z-[80]" role="dialog" aria-modal="true" aria-label="Choose your location">
-//       <button aria-label="Close" onClick={closePopup} className="absolute inset-0 h-full w-full cursor-default bg-navy/40" />
-//       <div className="popup-panel absolute left-0 right-0 top-0 max-h-[100dvh] overflow-y-auto rounded-b-2xl bg-white p-5 shadow-soft sm:left-6 sm:right-auto sm:top-[72px] sm:w-[500px] sm:rounded-2xl lg:left-8">
-//         <div className="flex items-start justify-between gap-4">
-//           <div>
-//             <h2 className="text-xl font-extrabold text-navy">Enter your location</h2>
-//             <p className="mt-1 text-slate-600">Type your area name or pincode to see doctors near you.</p>
-//           </div>
-//           <button onClick={closePopup} aria-label="Close popup" className="rounded-full p-2 text-slate-500 hover:bg-slate-100"><X size={22} /></button>
-//         </div>
-
-//         <form onSubmit={submit} className="mt-5 flex flex-col gap-3 sm:flex-row">
-//           <div className="relative flex-1">
-//             <Search size={20} className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-slate-400" />
-//             <input
-//               autoFocus
-//               value={query}
-//               onChange={(e) => { setQuery(e.target.value); setError(""); }}
-//               placeholder="Type your area name / pincode"
-//               className="field pl-12"
-//               aria-label="Area name or pincode"
-//             />
-//           </div>
-//           <button type="submit" disabled={busy} className="btn-primary disabled:opacity-60">{busy ? "Searching..." : "Search"}</button>
-//         </form>
-
-//         <button onClick={detectLocation} disabled={busy} className="mt-3 flex w-full items-center justify-center gap-2 rounded-xl border border-brand-200 bg-brand-50 px-4 py-3 font-semibold text-brand-800 transition hover:bg-brand-100 disabled:opacity-60">
-//           <LocateFixed size={20} /> Use my current location
-//         </button>
-
-//         {error && <p className="mt-3 rounded-lg bg-red-50 px-4 py-3 font-medium text-red-700" role="alert">{error}</p>}
-
-//         <p className="mt-4 text-slate-600">
-//           <span className="font-semibold text-navy">Current location: </span>
-//           {location.label}{location.pincode ? ` - ${location.pincode}` : ""}
-//         </p>
-
-//         <div className="mt-4 border-t border-slate-100 pt-4">
-//           <p className="font-semibold text-navy">Popular areas</p>
-//           <div className="mt-3 flex flex-wrap gap-2">
-//             {POPULAR_AREAS.map((area) => (
-//               <button key={area.label} onClick={() => applyLocation({ label: area.label, pincode: area.pincode, lat: area.lat, lng: area.lng })} className="inline-flex items-center gap-1.5 rounded-full border border-slate-200 bg-white px-3 py-1.5 text-slate-700 transition hover:border-brand-500 hover:bg-brand-50">
-//                 <MapPin size={16} className="text-brand-700" />{area.label}
-//               </button>
-//             ))}
-//           </div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }

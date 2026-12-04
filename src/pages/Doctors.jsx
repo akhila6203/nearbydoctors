@@ -59,7 +59,8 @@ export default function Doctors() {
   };
   const set = (key, value) => setMany({ [key]: value });
   const chooseCity = (value) => setMany({ city: value || "all", area: "" });
-  const resetAll = () => setParams({}, { replace: true });
+ const resetAll = () =>
+  setParams({ city: "all" }, { replace: true });
 
   const cities = useMemo(() => countBy(doctors, "city"), [doctors]);
   const cityDoctors = useMemo(() => (city ? doctors.filter((d) => d.city === city) : doctors), [doctors, city]);
@@ -89,7 +90,8 @@ export default function Doctors() {
   (!term || `${d.name} ${d.clinic} ${d.area} ${d.city} ${specialityName(d.speciality)} ${(d.languages || []).join(" ")}`.toLowerCase().includes(term))
 );
     const sorters = {
-      distance: (a, b) => a.distance - b.distance,
+      distance: (a, b) =>
+      (a.distance ?? Infinity) - (b.distance ?? Infinity),
       experience: (a, b) => b.experience - a.experience,
       rating: (a, b) => b.rating - a.rating,
       fee: (a, b) => a.fee - b.fee

@@ -4,7 +4,7 @@ import { ArrowRight, CalendarDays, CheckCircle2, Clock3, HeartHandshake, LocateF
 import { useLocationContext } from "../context/LocationContext";
 import DoctorCard from "../components/DoctorCard";
 import { specialities } from "../data/specialities";
-import { blogs } from "../data/blogs";
+import { getDoctorBlogPosts } from "../data/blogs";
 
 const stats = [
   { icon: Users, value: "5,000+", label: "Happy Patients" },
@@ -30,6 +30,7 @@ export default function Home() {
   const [q, setQ] = useState("");
   const navigate = useNavigate();
   const nearby = doctors.filter((d) => d.distance <= 50).slice(0, 4);
+  const homeBlogs = getDoctorBlogPosts(doctors).slice(0, 4);
 
   const search = (e) => {
     e.preventDefault();
@@ -177,20 +178,82 @@ export default function Home() {
       </section>
 
       {/* Blogs */}
+            {/* Blogs */}
       <section className="bg-brand-50/70 py-14">
         <div className="container-x">
           <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div><p className="eyebrow">Knowledge & updates</p><h2 className="section-title mt-2">Health resources for you</h2></div>
-            <Link to="/blogs" className="inline-flex items-center gap-2 font-semibold text-brand-700 hover:text-brand-900">All articles <ArrowRight size={18} /></Link>
+            <div>
+              <p className="eyebrow">Knowledge & updates</p>
+              <h2 className="section-title mt-2">Health resources for you</h2>
+            </div>
+
+            <Link
+              to="/blogs"
+              className="inline-flex items-center gap-2 font-semibold text-brand-700 hover:text-brand-900"
+            >
+              All articles <ArrowRight size={18} />
+            </Link>
           </div>
-          <div className="grid gap-5 md:grid-cols-3">
-            {blogs.slice(0, 3).map((b) => (
-              <Link key={b.slug} to={`/blogs/${b.slug}`} className="card group overflow-hidden transition hover:-translate-y-1 hover:shadow-soft">
-                <img src={b.image} alt="" loading="lazy" className="h-48 w-full bg-brand-100 object-cover" />
-                <div className="p-5"><p className="font-semibold text-brand-700">{b.category}</p><h3 className="mt-2 text-xl font-bold">{b.title}</h3><p className="mt-2 text-slate-600">{b.summary}</p></div>
-              </Link>
-            ))}
+
+          {homeBlogs.length > 0 ? (
+  <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+    {homeBlogs.map((b) => (
+      <article
+        key={b.slug}
+        className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-soft"
+      >
+        <Link to={`/blogs/${b.slug}`} className="overflow-hidden">
+          <img
+            src={b.image || "/images/blog-placeholder.jpg"}
+            alt={b.title}
+            loading="lazy"
+            className="h-48 w-full bg-brand-100 object-cover transition duration-300 group-hover:scale-105"
+          />
+        </Link>
+
+        <div className="flex flex-1 flex-col p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-brand-700">
+              {b.specialityName || b.category}
+            </p>
+
+            <p className="shrink-0 text-xs text-slate-500">
+              {b.date}
+            </p>
           </div>
+          <Link to={`/blogs/${b.slug}`}>
+            <h3 className="mt-2 text-xl font-bold text-navy">
+              {b.title}
+            </h3>
+          </Link>
+
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
+            {b.summary}
+          </p>
+
+          <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4 mt-5">
+            <div className="text-xs leading-5 text-slate-500">
+              <p className="font-semibold text-navy">
+                By {b.doctorName}
+              </p>
+            </div>
+
+            <Link
+              to={`/blogs/${b.slug}`}
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"
+            >
+              Read more <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+) : (
+  <p className="card p-8 text-center text-slate-600">
+    No health articles available yet.
+  </p>
+)}
         </div>
       </section>
 

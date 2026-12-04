@@ -17,6 +17,7 @@ import {
   Award,
   BookOpen,
   BriefcaseMedical,
+  ArrowRight,
 } from "lucide-react";
 
 import DoctorAvatar from "../components/DoctorAvatar";
@@ -24,6 +25,7 @@ import DoctorCard, { specialityName } from "../components/DoctorCard";
 import DoctorMediaCarousel from "../components/DoctorMediaCarousel";
 import { useLocationContext } from "../context/LocationContext";
 import { getDoctorProfileContent } from "../data/doctors";
+import { getDoctorBlogPosts } from "../data/blogs";
 import { site } from "../data/site";
 
 function InformationSection({ title, icon: Icon, children }) {
@@ -251,6 +253,7 @@ export default function DoctorDetails() {
   }
 
   const content = getDoctorProfileContent(doctor);
+  const doctorBlogs = getDoctorBlogPosts([doctor]).slice(0, 2);
 
   const similar = doctors
     .filter(
@@ -377,11 +380,93 @@ export default function DoctorDetails() {
           items={content.videos || []}
         />
 
-        <DoctorMediaCarousel
-          title="Doctor's Blogs"
-          subtitle="Health topics and educational content related to this speciality"
-          items={content.blogVideos || []}
-        />
+        
+
+{/* DOCTOR'S BLOGS */}
+<section className="min-w-0">
+  <div className="mb-6 text-center">
+    <h2 className="text-2xl font-extrabold text-navy sm:text-3xl">
+      Doctor's Blogs
+    </h2>
+    <p className="mt-2 text-sm text-slate-500 sm:text-base">
+      Health articles and educational content by {doctor.name}
+    </p>
+  </div>
+
+  {doctorBlogs.length > 0 ? (
+  <div
+  className="mx-auto grid w-full justify-center gap-5 sm:grid-cols-2 xl:grid-cols-4"
+  style={{
+    gridTemplateColumns:
+      doctorBlogs.length === 1
+        ? "minmax(260px, 280px)"
+        : doctorBlogs.length === 2
+        ? "repeat(2, minmax(260px, 340px))"
+        : doctorBlogs.length === 3
+        ? "repeat(3, minmax(220px, 360px))"
+        : undefined,
+  }}
+>
+    {doctorBlogs.map((blog) => (
+      <article
+        key={blog.slug}
+        className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-soft"
+      >
+        <Link to={`/blogs/${blog.slug}`} className="overflow-hidden">
+          <img
+            src={blog.image || "/images/blog-placeholder.jpg"}
+            alt={blog.title}
+            className="h-48 w-full bg-brand-100 object-cover transition duration-300 group-hover:scale-105"
+          />
+        </Link>
+
+        <div className="flex flex-1 flex-col p-5">
+          <div className="flex items-center justify-between gap-2">
+            <p className="text-sm font-semibold text-brand-700">
+              {blog.specialityName || blog.category}
+            </p>
+
+            <p className="shrink-0 text-xs text-slate-500">
+              {blog.date}
+            </p>
+          </div>
+
+          <Link to={`/blogs/${blog.slug}`}>
+            <h3 className="mt-2 text-lg font-bold leading-7 text-navy">
+              {blog.title}
+            </h3>
+          </Link>
+
+          <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
+            {blog.summary}
+          </p>
+
+          <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4 mt-5">
+            <div className="text-xs leading-5 text-slate-500">
+              <p className="font-semibold text-navy">
+                By {blog.doctorName}
+              </p>
+            </div>
+
+            <Link
+              to={`/blogs/${blog.slug}`}
+              className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"
+            >
+              Read <ArrowRight size={16} />
+            </Link>
+          </div>
+        </div>
+      </article>
+    ))}
+  </div>
+) : (
+  <p className="rounded-xl bg-brand-50 p-6 text-center text-slate-500">
+    No blogs available for this doctor yet.
+  </p>
+)}
+</section>
+
+
 
         <DoctorMediaCarousel
           title="Patient Testimonials"

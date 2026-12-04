@@ -82,7 +82,18 @@ export default function Appointment() {
               <label htmlFor="doctor" className="font-semibold text-navy">Select doctor *</label>
               <select id="doctor" value={form.doctor} onChange={update("doctor")} className="field mt-2">
                 <option value="">Choose a doctor</option>
-                {doctors.map((d) => <option key={d.id} value={d.id}>{d.name} - {specialityName(d.speciality)} ({d.area}, {d.distance.toFixed(1)} km)</option>)}
+                  {doctors.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name} - {specialityName(d.speciality)}
+                        {d.area ? ` (${d.area}` : ""}
+                        {Number.isFinite(d.distance)
+                          ? `${d.area ? ", " : " ("}${d.distance.toFixed(1)} km)`
+                          : d.area
+                            ? ")"
+                            : ""}
+                      </option>
+                    ))}
+                {/* {doctors.map((d) => <option key={d.id} value={d.id}>{d.name} - {specialityName(d.speciality)} ({d.area}, {d.distance.toFixed(1)} km)</option>)} */}
               </select>
               <FieldError k="doctor" />
             </div>
