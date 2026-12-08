@@ -7,11 +7,13 @@ export const site = {
   hours: "Mon - Sat: 9:00 AM - 8:00 PM"
 };
 
+
 export const mainLinks = [
   { label: "Home", to: "/" },
   { label: "About", to: "/about" },
   { label: "Specialities", to: "/specialities", dropdown: "specialities" },
   { label: "Find a Doctor", to: "/doctors" },
+  { label: "Second Opinion", to: "/second-opinion" },
   { label: "Resources", to: "/blogs", dropdown: "resources" },
   { label: "Contact", to: "/contact" }
 ];

@@ -17,7 +17,21 @@ const todayString = () => {
 export default function Appointment() {
   const [params] = useSearchParams();
   const { doctors } = useLocationContext();
-  const [form, setForm] = useState({ doctor: params.get("doctor") || "", mode: "Clinic visit", date: "", slot: "", name: "", phone: "", email: "", reason: "" });
+  const initialMode = params.get("mode") === "video"
+  ? "Video consultation"
+  : "Clinic visit";
+
+const [form, setForm] = useState({
+  doctor: params.get("doctor") || "",
+  mode: initialMode,
+  date: "",
+  slot: "",
+  name: "",
+  phone: "",
+  email: "",
+  reason: ""
+});
+  // const [form, setForm] = useState({ doctor: params.get("doctor") || "", mode: "Clinic visit", date: "", slot: "", name: "", phone: "", email: "", reason: "" });
   const [errors, setErrors] = useState({});
   const [booked, setBooked] = useState(null);
 

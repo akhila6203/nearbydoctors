@@ -5,59 +5,104 @@ import {
   useEffect,
   useMemo,
   useRef,
-  useState
+  useState,
 } from "react";
 
 import {
+  distanceKm,
   geocodePlace,
   getBrowserLocation,
   isPincode,
-  loadDoctors,
   reverseGeocode,
-  withDistance
 } from "../services/locationService";
 
-import { sampleDoctors } from "../data/doctors";
+import { fetchNearbyDoctors } from "../services/googlePlacesService";
+import { useAuth } from "./AuthContext";
 
 const LocationContext = createContext(null);
 
 const INITIAL_LOCATION = {
   label: "Detecting your location...",
-  pincode: ""
+  pincode: "",
 };
+
+// "Dr. A. Kumar" and "dr a kumar" are treated as the same doctor
+const normName = (name = "") =>
+  name
+    .toLowerCase()
+    .replace(/\bdr\b\.?/g, "")
+    .replace(/[^a-z0-9]/g, "");
 
 export function LocationProvider({ children }) {
   const autoLocationRequested = useRef(false);
+  const { registeredDoctors } = useAuth();
 
   const [location, setLocation] = useState(INITIAL_LOCATION);
   const [popupOpen, setPopupOpen] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
-  const [allDoctors, setAllDoctors] = useState([]);
+  const [googleDoctors, setGoogleDoctors] = useState([]);
   const [doctorsLoading, setDoctorsLoading] = useState(true);
 
+  // Load Google listings whenever the selected location changes
   useEffect(() => {
-    loadDoctors()
-      .then(setAllDoctors)
-      .catch(() => setAllDoctors(sampleDoctors))
-      .finally(() => setDoctorsLoading(false));
-  }, []);
-
-  // Calculate distance only when actual coordinates are available.
-  const doctors = useMemo(() => {
-    const hasCoordinates =
-      Number.isFinite(location.lat) &&
-      Number.isFinite(location.lng);
+    const hasCoordinates = Number.isFinite(location.lat) && Number.isFinite(location.lng);
 
     if (!hasCoordinates) {
-      return allDoctors.map((doctor) => ({
-        ...doctor,
-        distance: undefined
-      }));
+      setGoogleDoctors([]);
+      setDoctorsLoading(false);
+      return undefined;
     }
 
-    return withDistance(allDoctors, location);
-  }, [allDoctors, location]);
+    let active = true;
+
+    async function loadGoogleDoctors() {
+      setDoctorsLoading(true);
+      setError("");
+
+      try {
+        const results = await fetchNearbyDoctors(location, 50000);
+        if (active) setGoogleDoctors(results);
+      } catch (err) {
+        if (active) {
+          setGoogleDoctors([]);
+          setError(err.message || "Unable to load nearby doctors from Google.");
+        }
+      } finally {
+        if (active) setDoctorsLoading(false);
+      }
+    }
+
+    loadGoogleDoctors();
+
+    return () => {
+      active = false;
+    };
+  }, [location.lat, location.lng]);
+
+  /**
+   * Final doctor list = registered doctors (own data) + Google listings.
+   * If a registered doctor has the same name as a Google listing, the Google one is hidden,
+   * so the doctor's own uploaded data replaces the generic Google card.
+   */
+  const doctors = useMemo(() => {
+    const hasCoordinates = Number.isFinite(location.lat) && Number.isFinite(location.lng);
+
+    const registered = registeredDoctors.map((doctor) => ({
+      ...doctor,
+      distance:
+        hasCoordinates && Number.isFinite(doctor.lat) && Number.isFinite(doctor.lng)
+          ? distanceKm(location, doctor)
+          : undefined,
+    }));
+
+    const registeredNames = new Set(registered.map((doctor) => normName(doctor.name)));
+    const google = googleDoctors.filter((doctor) => !registeredNames.has(normName(doctor.name)));
+
+    return [...registered, ...google].sort(
+      (a, b) => (a.distance ?? Infinity) - (b.distance ?? Infinity)
+    );
+  }, [registeredDoctors, googleDoctors, location]);
 
   const applyLocation = useCallback((next) => {
     setLocation(next);
@@ -66,33 +111,36 @@ export function LocationProvider({ children }) {
   }, []);
 
   // Manual location search
-  const searchLocation = useCallback(async (query) => {
-    const q = query.trim();
+  const searchLocation = useCallback(
+    async (query) => {
+      const q = query.trim();
 
-    if (!q) {
-      setError("Please enter your area or pincode.");
-      return false;
-    }
+      if (!q) {
+        setError("Please enter your area or pincode.");
+        return false;
+      }
 
-    if (/^\d+$/.test(q) && !isPincode(q)) {
-      setError("Pincode must be 6 digits.");
-      return false;
-    }
+      if (/^\d+$/.test(q) && !isPincode(q)) {
+        setError("Pincode must be 6 digits.");
+        return false;
+      }
 
-    setBusy(true);
-    setError("");
+      setBusy(true);
+      setError("");
 
-    try {
-      const result = await geocodePlace(q);
-      applyLocation(result);
-      return true;
-    } catch (e) {
-      setError(e.message || "Unable to search this location.");
-      return false;
-    } finally {
-      setBusy(false);
-    }
-  }, [applyLocation]);
+      try {
+        const result = await geocodePlace(q);
+        applyLocation(result);
+        return true;
+      } catch (e) {
+        setError(e.message || "Unable to search this location.");
+        return false;
+      } finally {
+        setBusy(false);
+      }
+    },
+    [applyLocation]
+  );
 
   // Get fresh GPS location
   const detectLocation = useCallback(async () => {
@@ -103,27 +151,17 @@ export function LocationProvider({ children }) {
       const point = await getBrowserLocation();
       const place = await reverseGeocode(point);
 
-      applyLocation({
-        ...place,
-        ...point
-      });
-
+      applyLocation({ ...place, ...point });
       return true;
     } catch (e) {
       setError(e.message || "Unable to detect your location.");
 
-      // Do not show a fake Hyderabad location when GPS fails.
       setLocation((current) => {
-        const hasCoordinates =
-          Number.isFinite(current.lat) &&
-          Number.isFinite(current.lng);
+        const hasCoordinates = Number.isFinite(current.lat) && Number.isFinite(current.lng);
 
         return hasCoordinates
           ? current
-          : {
-              label: "Location unavailable — select your location",
-              pincode: ""
-            };
+          : { label: "Location unavailable — select your location", pincode: "" };
       });
 
       return false;
@@ -140,9 +178,7 @@ export function LocationProvider({ children }) {
     detectLocation();
   }, [detectLocation]);
 
-  const openPopup = useCallback(() => {
-    setPopupOpen(true);
-  }, []);
+  const openPopup = useCallback(() => setPopupOpen(true), []);
 
   const closePopup = useCallback(() => {
     setPopupOpen(false);
@@ -161,27 +197,253 @@ export function LocationProvider({ children }) {
     closePopup,
     applyLocation,
     searchLocation,
-    detectLocation
+    detectLocation,
   };
 
-  return (
-    <LocationContext.Provider value={value}>
-      {children}
-    </LocationContext.Provider>
-  );
+  return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
 }
 
 export const useLocationContext = () => {
   const ctx = useContext(LocationContext);
 
   if (!ctx) {
-    throw new Error(
-      "useLocationContext must be used inside LocationProvider"
-    );
+    throw new Error("useLocationContext must be used inside LocationProvider");
   }
 
   return ctx;
 };
+
+
+
+
+
+
+
+
+
+// import {
+//   createContext,
+//   useCallback,
+//   useContext,
+//   useEffect,
+//   // useMemo,
+//   useRef,
+//   useState
+// } from "react";
+
+// import {
+//   geocodePlace,
+//   getBrowserLocation,
+//   isPincode,
+//   reverseGeocode
+// } from "../services/locationService";
+
+// import { fetchNearbyDoctors } from "../services/googlePlacesService";
+
+// const LocationContext = createContext(null);
+
+// const INITIAL_LOCATION = {
+//   label: "Detecting your location...",
+//   pincode: ""
+// };
+
+// export function LocationProvider({ children }) {
+//   const autoLocationRequested = useRef(false);
+
+//   const [location, setLocation] = useState(INITIAL_LOCATION);
+//   const [popupOpen, setPopupOpen] = useState(false);
+//   const [busy, setBusy] = useState(false);
+//   const [error, setError] = useState("");
+//   const [allDoctors, setAllDoctors] = useState([]);
+//   const [doctorsLoading, setDoctorsLoading] = useState(true);
+
+//   useEffect(() => {
+//   const hasCoordinates =
+//     Number.isFinite(location.lat) &&
+//     Number.isFinite(location.lng);
+
+//   if (!hasCoordinates) {
+//     setAllDoctors([]);
+//     setDoctorsLoading(false);
+//     return;
+//   }
+
+//   let active = true;
+
+//   async function loadGoogleDoctors() {
+//     setDoctorsLoading(true);
+//     setError("");
+
+//     try {
+//       // const results = await fetchNearbyDoctors(location, 10000);
+//       const results = await fetchNearbyDoctors(location, 50000);
+//       if (active) {
+//         setAllDoctors(results);
+//       }
+//     } catch (err) {
+//       if (active) {
+//         setAllDoctors([]);
+//         setError(
+//           err.message || "Unable to load nearby doctors from Google."
+//         );
+//       }
+//     } finally {
+//       if (active) {
+//         setDoctorsLoading(false);
+//       }
+//     }
+//   }
+
+//   loadGoogleDoctors();
+
+//   return () => {
+//     active = false;
+//   };
+// }, [location.lat, location.lng]);
+
+
+// const doctors = allDoctors;
+//   // Calculate distance only when actual coordinates are available.
+//   // const doctors = useMemo(() => {
+//   //   const hasCoordinates =
+//   //     Number.isFinite(location.lat) &&
+//   //     Number.isFinite(location.lng);
+
+//   //   if (!hasCoordinates) {
+//   //     return allDoctors.map((doctor) => ({
+//   //       ...doctor,
+//   //       distance: undefined
+//   //     }));
+//   //   }
+
+//   //   return withDistance(allDoctors, location);
+//   // }, [allDoctors, location]);
+
+//   const applyLocation = useCallback((next) => {
+//     setLocation(next);
+//     setError("");
+//     setPopupOpen(false);
+//   }, []);
+
+//   // Manual location search
+//   const searchLocation = useCallback(async (query) => {
+//     const q = query.trim();
+
+//     if (!q) {
+//       setError("Please enter your area or pincode.");
+//       return false;
+//     }
+
+//     if (/^\d+$/.test(q) && !isPincode(q)) {
+//       setError("Pincode must be 6 digits.");
+//       return false;
+//     }
+
+//     setBusy(true);
+//     setError("");
+
+//     try {
+//       const result = await geocodePlace(q);
+//       applyLocation(result);
+//       return true;
+//     } catch (e) {
+//       setError(e.message || "Unable to search this location.");
+//       return false;
+//     } finally {
+//       setBusy(false);
+//     }
+//   }, [applyLocation]);
+
+//   // Get fresh GPS location
+//   const detectLocation = useCallback(async () => {
+//     setBusy(true);
+//     setError("");
+
+//     try {
+//       const point = await getBrowserLocation();
+//       const place = await reverseGeocode(point);
+
+//       applyLocation({
+//         ...place,
+//         ...point
+//       });
+
+//       return true;
+//     } catch (e) {
+//       setError(e.message || "Unable to detect your location.");
+
+//       // Do not show a fake Hyderabad location when GPS fails.
+//       setLocation((current) => {
+//         const hasCoordinates =
+//           Number.isFinite(current.lat) &&
+//           Number.isFinite(current.lng);
+
+//         return hasCoordinates
+//           ? current
+//           : {
+//               label: "Location unavailable — select your location",
+//               pincode: ""
+//             };
+//       });
+
+//       return false;
+//     } finally {
+//       setBusy(false);
+//     }
+//   }, [applyLocation]);
+
+//   // Automatically request GPS when the website opens.
+//   useEffect(() => {
+//     if (autoLocationRequested.current) return;
+
+//     autoLocationRequested.current = true;
+//     detectLocation();
+//   }, [detectLocation]);
+
+//   const openPopup = useCallback(() => {
+//     setPopupOpen(true);
+//   }, []);
+
+//   const closePopup = useCallback(() => {
+//     setPopupOpen(false);
+//     setError("");
+//   }, []);
+
+//   const value = {
+//     location,
+//     doctors,
+//     doctorsLoading,
+//     busy,
+//     error,
+//     setError,
+//     popupOpen,
+//     openPopup,
+//     closePopup,
+//     applyLocation,
+//     searchLocation,
+//     detectLocation
+//   };
+
+//   return (
+//     <LocationContext.Provider value={value}>
+//       {children}
+//     </LocationContext.Provider>
+//   );
+// }
+
+// export const useLocationContext = () => {
+//   const ctx = useContext(LocationContext);
+
+//   if (!ctx) {
+//     throw new Error(
+//       "useLocationContext must be used inside LocationProvider"
+//     );
+//   }
+
+//   return ctx;
+// };
+
+
 
 
 
@@ -202,28 +464,29 @@ export const useLocationContext = () => {
 //   useRef,
 //   useState
 // } from "react";
+
 // import {
-//   DEFAULT_LOCATION, geocodePlace, getBrowserLocation, isPincode,
-//   loadDoctors, reverseGeocode, withDistance
+//   geocodePlace,
+//   getBrowserLocation,
+//   isPincode,
+//   loadDoctors,
+//   reverseGeocode,
+//   withDistance
 // } from "../services/locationService";
+
 // import { sampleDoctors } from "../data/doctors";
 
-// // const STORAGE_KEY = "nd_location";
 // const LocationContext = createContext(null);
 
-// // const readSaved = () => {
-// //   try {
-// //     const saved = JSON.parse(localStorage.getItem(STORAGE_KEY));
-// //     return saved && typeof saved.lat === "number" ? saved : DEFAULT_LOCATION;
-// //   } catch {
-// //     return DEFAULT_LOCATION;
-// //   }
-// // };
+// const INITIAL_LOCATION = {
+//   label: "Detecting your location...",
+//   pincode: ""
+// };
 
 // export function LocationProvider({ children }) {
 //   const autoLocationRequested = useRef(false);
-//   // const [location, setLocation] = useState(readSaved);
-//   const [location, setLocation] = useState(DEFAULT_LOCATION);
+
+//   const [location, setLocation] = useState(INITIAL_LOCATION);
 //   const [popupOpen, setPopupOpen] = useState(false);
 //   const [busy, setBusy] = useState(false);
 //   const [error, setError] = useState("");
@@ -237,12 +500,21 @@ export const useLocationContext = () => {
 //       .finally(() => setDoctorsLoading(false));
 //   }, []);
 
-//   // useEffect(() => {
-//   //   try { localStorage.setItem(STORAGE_KEY, JSON.stringify(location)); } catch { /* ignore */ }
-//   // }, [location]);
+//   // Calculate distance only when actual coordinates are available.
+//   const doctors = useMemo(() => {
+//     const hasCoordinates =
+//       Number.isFinite(location.lat) &&
+//       Number.isFinite(location.lng);
 
-//   // Doctors with distance from the selected location, nearest first
-//   const doctors = useMemo(() => withDistance(allDoctors, location), [allDoctors, location]);
+//     if (!hasCoordinates) {
+//       return allDoctors.map((doctor) => ({
+//         ...doctor,
+//         distance: undefined
+//       }));
+//     }
+
+//     return withDistance(allDoctors, location);
+//   }, [allDoctors, location]);
 
 //   const applyLocation = useCallback((next) => {
 //     setLocation(next);
@@ -250,65 +522,122 @@ export const useLocationContext = () => {
 //     setPopupOpen(false);
 //   }, []);
 
+//   // Manual location search
 //   const searchLocation = useCallback(async (query) => {
 //     const q = query.trim();
-//     if (!q) { setError("Please enter your area or pincode."); return false; }
-//     if (/^\d+$/.test(q) && !isPincode(q)) { setError("Pincode must be 6 digits."); return false; }
+
+//     if (!q) {
+//       setError("Please enter your area or pincode.");
+//       return false;
+//     }
+
+//     if (/^\d+$/.test(q) && !isPincode(q)) {
+//       setError("Pincode must be 6 digits.");
+//       return false;
+//     }
+
 //     setBusy(true);
 //     setError("");
+
 //     try {
-//       applyLocation(await geocodePlace(q));
+//       const result = await geocodePlace(q);
+//       applyLocation(result);
 //       return true;
 //     } catch (e) {
-//       setError(e.message);
+//       setError(e.message || "Unable to search this location.");
 //       return false;
 //     } finally {
 //       setBusy(false);
 //     }
 //   }, [applyLocation]);
 
+//   // Get fresh GPS location
 //   const detectLocation = useCallback(async () => {
 //     setBusy(true);
 //     setError("");
+
 //     try {
 //       const point = await getBrowserLocation();
 //       const place = await reverseGeocode(point);
-//       applyLocation({ ...place, ...point });
+
+//       applyLocation({
+//         ...place,
+//         ...point
+//       });
+
 //       return true;
 //     } catch (e) {
-//       setError(e.message);
+//       setError(e.message || "Unable to detect your location.");
+
+//       // Do not show a fake Hyderabad location when GPS fails.
+//       setLocation((current) => {
+//         const hasCoordinates =
+//           Number.isFinite(current.lat) &&
+//           Number.isFinite(current.lng);
+
+//         return hasCoordinates
+//           ? current
+//           : {
+//               label: "Location unavailable — select your location",
+//               pincode: ""
+//             };
+//       });
+
 //       return false;
 //     } finally {
 //       setBusy(false);
 //     }
 //   }, [applyLocation]);
 
-//   // Request browser location when the website opens
-// useEffect(() => {
-//   if (autoLocationRequested.current) return;
+//   // Automatically request GPS when the website opens.
+//   useEffect(() => {
+//     if (autoLocationRequested.current) return;
 
-//   autoLocationRequested.current = true;
+//     autoLocationRequested.current = true;
+//     detectLocation();
+//   }, [detectLocation]);
 
-//   detectLocation();
-// }, [detectLocation]);
+//   const openPopup = useCallback(() => {
+//     setPopupOpen(true);
+//   }, []);
 
+//   const closePopup = useCallback(() => {
+//     setPopupOpen(false);
+//     setError("");
+//   }, []);
 
 //   const value = {
-//     location, doctors, doctorsLoading, busy, error, setError,
-//     popupOpen, openPopup: () => setPopupOpen(true), closePopup: () => { setPopupOpen(false); setError(""); },
-//     applyLocation, searchLocation, detectLocation
+//     location,
+//     doctors,
+//     doctorsLoading,
+//     busy,
+//     error,
+//     setError,
+//     popupOpen,
+//     openPopup,
+//     closePopup,
+//     applyLocation,
+//     searchLocation,
+//     detectLocation
 //   };
 
-//   return <LocationContext.Provider value={value}>{children}</LocationContext.Provider>;
+//   return (
+//     <LocationContext.Provider value={value}>
+//       {children}
+//     </LocationContext.Provider>
+//   );
 // }
 
 // export const useLocationContext = () => {
 //   const ctx = useContext(LocationContext);
-//   if (!ctx) throw new Error("useLocationContext must be used inside LocationProvider");
+
+//   if (!ctx) {
+//     throw new Error(
+//       "useLocationContext must be used inside LocationProvider"
+//     );
+//   }
+
 //   return ctx;
 // };
-
-
-
 
 
