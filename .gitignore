@@ -15,10 +15,10 @@ coverage/
 .cache/
 
 # Environment files (keep example templates)
-.env
-.env.*
-!.env.example
-!.env.*.example
+# .env
+# .env.*
+# !.env.example
+# !.env.*.example
 
 # Logs
 logs/
