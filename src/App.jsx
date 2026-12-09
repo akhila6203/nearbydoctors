@@ -3,6 +3,7 @@ import { Route, Routes } from "react-router-dom";
 import Header from "./components/Header";
 import Footer from "./components/Footer";
 import ScrollToTop from "./components/ScrollToTop";
+import StickyActions from "./components/StickyActions";
 import Home from "./pages/Home";
 import About from "./pages/About";
 import Specialities from "./pages/Specialities";
@@ -10,6 +11,7 @@ import Doctors from "./pages/Doctors";
 import DoctorDetails from "./pages/DoctorDetails";
 import Appointment from "./pages/Appointment";
 import SecondOpinion, { SecondOpinionAll, SecondOpinionDetails } from "./pages/SecondOpinion";
+import { Terms, Privacy } from "./pages/Legal";
 import RequestQuote from "./pages/RequestQuote";
 import Blogs from "./pages/Blogs";
 import BlogDetails from "./pages/BlogDetails";
@@ -26,7 +28,8 @@ export default function App() {
   return (
     <AuthProvider>
       <LocationProvider>
-        <div className="flex min-h-screen flex-col bg-white">
+        {/* pb-[64px] keeps the footer clear of the mobile bottom bar */}
+        <div className="flex min-h-screen flex-col bg-white pb-[64px] md:pb-0">
           <ScrollToTop />
 
           <Header />
@@ -47,11 +50,16 @@ export default function App() {
               <Route path="/blogs/:slug" element={<BlogDetails />} />
               <Route path="/careers" element={<Careers />} />
               <Route path="/contact" element={<Contact />} />
+              <Route path="/terms" element={<Terms />} />
+              <Route path="/privacy" element={<Privacy />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </main>
 
           <Footer />
+
+          {/* Sticky Call / Appointment / Request a Quote / WhatsApp */}
+          <StickyActions />
 
           {/* Global popups */}
           <LocationPopup />
@@ -61,8 +69,6 @@ export default function App() {
     </AuthProvider>
   );
 }
-
-
 
 
 
