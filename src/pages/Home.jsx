@@ -21,6 +21,8 @@ import { useLocationContext } from "../context/LocationContext";
 import DoctorListCard from "../components/DoctorListCard";
 import SpecialityStrip from "../components/SpecialityStrip";
 import { getDoctorBlogPosts } from "../data/blogs";
+import TestimonialsSection from "../components/TestimonialsSection";
+import FaqSection from "../components/FaqSection";
 
 /**
  * HERO IMAGES - put your picture in  src/assets  (nothing is loaded from the internet)
@@ -365,96 +367,92 @@ const nearby = doctors.filter((d) => d.distance <= 50).slice(0, 6);
         </div>
       </section>
 
-      {/* Testimonials */}
-      <section className="container-x py-12">
-        <div className="text-center"><p className="eyebrow">Testimonials</p><h2 className="section-title mt-2">What our patients say about us</h2></div>
-        <div className="mt-8 grid gap-5 md:grid-cols-2">
-          {reviews.map((r) => (
-            <figure key={r.name} className="card relative p-6">
-              <Quote className="absolute right-5 top-5 text-brand-100" size={42} />
-              <div className="flex items-center gap-3">
-                <span className="grid h-12 w-12 place-items-center rounded-full bg-brand-100 font-bold text-brand-800">{r.name[0]}</span>
-                <div><p className="font-bold text-navy">{r.name}</p><p className="text-slate-500">Patient</p></div>
-              </div>
-              <div className="mt-3 flex text-amber-400">{[...Array(5)].map((_, i) => <Star key={i} size={18} fill="currentColor" />)}</div>
-              <blockquote className="mt-3 leading-7 text-slate-600">"{r.text}"</blockquote>
-              <figcaption className="mt-3 text-slate-500">{r.date}</figcaption>
-            </figure>
-          ))}
-        </div>
-      </section>
-
       {/* Blogs */}
-      <section className="bg-brand-50/70 py-14">
+            {/* Blogs */}
+      <section className="bg-brand-50/70 py-12 sm:py-14">
         <div className="container-x">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <p className="eyebrow">Knowledge & updates</p>
-              <h2 className="section-title mt-2">Health resources for you</h2>
-            </div>
+          {/* Heading (centered) */}
+          <div className="mb-7 text-center">
+            <p className="text-xs font-bold uppercase tracking-[0.16em] text-brand-600">
+              Knowledge & updates
+            </p>
 
-            <Link
-              to="/blogs"
-              className="inline-flex items-center gap-2 font-semibold text-brand-700 hover:text-brand-900"
-            >
-              All articles <ArrowRight size={18} />
-            </Link>
+            <h2 className="mt-2 text-2xl font-extrabold text-navy sm:text-3xl">
+              Health resources for you
+            </h2>
+
+            <p className="mx-auto mt-2 max-w-lg text-sm text-slate-500">
+              Simple health guidance written by doctors.
+            </p>
           </div>
 
           {homeBlogs.length > 0 ? (
-            <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
-              {homeBlogs.map((b) => (
-                <article
-                  key={b.slug}
-                  className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-soft"
-                >
-                  <Link to={`/blogs/${b.slug}`} className="overflow-hidden">
-                    <img
-                      src={b.image || "/images/blog-placeholder.jpg"}
-                      alt={b.title}
-                      loading="lazy"
-                      className="h-48 w-full bg-brand-100 object-cover transition duration-300 group-hover:scale-105"
-                    />
-                  </Link>
-
-                  <div className="flex flex-1 flex-col p-5">
-                    <div className="flex items-center justify-between gap-2">
-                      <p className="text-sm font-semibold text-brand-700">
-                        {b.specialityName || b.category}
-                      </p>
-
-                      <p className="shrink-0 text-xs text-slate-500">
-                        {b.date}
-                      </p>
-                    </div>
-                    <Link to={`/blogs/${b.slug}`}>
-                      <h3 className="mt-2 text-xl font-bold text-navy">
-                        {b.title}
-                      </h3>
+            <>
+              <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-4">
+                {homeBlogs.map((b) => (
+                  <article
+                    key={b.slug}
+                    className="group flex h-full flex-col overflow-hidden rounded-xl border border-slate-200 bg-white transition hover:-translate-y-1 hover:shadow-soft"
+                  >
+                    <Link to={`/blogs/${b.slug}`} className="overflow-hidden">
+                      <img
+                        src={b.image || "/images/blog-placeholder.jpg"}
+                        alt={b.title}
+                        loading="lazy"
+                        className="h-48 w-full bg-brand-100 object-cover transition duration-300 group-hover:scale-105"
+                      />
                     </Link>
 
-                    <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
-                      {b.summary}
-                    </p>
+                    <div className="flex flex-1 flex-col p-5">
+                      <div className="flex items-center justify-between gap-2">
+                        <p className="text-sm font-semibold text-brand-700">
+                          {b.specialityName || b.category}
+                        </p>
 
-                    <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4 mt-5">
-                      <div className="text-xs leading-5 text-slate-500">
-                        <p className="font-semibold text-navy">
-                          By {b.doctorName}
+                        <p className="shrink-0 text-xs text-slate-500">
+                          {b.date}
                         </p>
                       </div>
-
-                      <Link
-                        to={`/blogs/${b.slug}`}
-                        className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"
-                      >
-                        Read more <ArrowRight size={16} />
+                      <Link to={`/blogs/${b.slug}`}>
+                        <h3 className="mt-2 text-xl font-bold text-navy">
+                          {b.title}
+                        </h3>
                       </Link>
+
+                      <p className="mt-2 line-clamp-3 text-sm leading-6 text-slate-600">
+                        {b.summary}
+                      </p>
+
+                      <div className="mt-auto flex items-end justify-between gap-3 border-t border-slate-100 pt-4 mt-5">
+                        <div className="text-xs leading-5 text-slate-500">
+                          <p className="font-semibold text-navy">
+                            By {b.doctorName}
+                          </p>
+                        </div>
+
+                        <Link
+                          to={`/blogs/${b.slug}`}
+                          className="inline-flex shrink-0 items-center gap-1 text-sm font-bold text-brand-700 hover:text-brand-900"
+                        >
+                          Read more <ArrowRight size={16} />
+                        </Link>
+                      </div>
                     </div>
-                  </div>
-                </article>
-              ))}
-            </div>
+                  </article>
+                ))}
+              </div>
+
+              {/* All articles */}
+              <div className="mt-6 text-center">
+                <Link
+                  to="/blogs"
+                  className="inline-flex items-center gap-1.5 text-sm font-bold text-brand-700 transition hover:text-brand-900"
+                >
+                  All articles
+                  <span aria-hidden="true">→</span>
+                </Link>
+              </div>
+            </>
           ) : (
             <p className="card p-8 text-center text-slate-600">
               No health articles available yet.
@@ -462,6 +460,13 @@ const nearby = doctors.filter((d) => d.distance <= 50).slice(0, 6);
           )}
         </div>
       </section>
+
+      {/* Testimonials (3 visible, slider when more than 3) */}
+      <TestimonialsSection />
+
+      {/* FAQ */}
+      <FaqSection />
+    
 
       {/* CTA */}
       <section className="container-x py-14">

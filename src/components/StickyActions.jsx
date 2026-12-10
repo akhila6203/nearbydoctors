@@ -71,12 +71,12 @@ export default function StickyActions() {
           <PhoneCall size={22} />
         </SideButton>
 
-        <SideButton to="/appointment" label="Appointments" active={onAppointment}>
-          <CalendarDays size={22} />
-        </SideButton>
-
         <SideButton to="/request-quote" label="Request a Quote" active={onQuote}>
           <FileText size={22} />
+        </SideButton>
+
+        <SideButton to="/appointment" label="Appointments" active={onAppointment}>
+          <CalendarDays size={22} />
         </SideButton>
 
         <SideButton href={site.whatsappHref} label="WhatsApp" tone="whatsapp" external>
