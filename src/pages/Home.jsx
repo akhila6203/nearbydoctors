@@ -24,6 +24,11 @@ import { getDoctorBlogPosts } from "../data/blogs";
 import TestimonialsSection from "../components/TestimonialsSection";
 import FaqSection from "../components/FaqSection";
 
+import HomeSecondOpinion from "../components/home/HomeSecondOpinion";
+import HomeRequestQuote from "../components/home/HomeRequestQuote";
+import HomeAbout from "../components/home/HomeAbout";
+import HomeWhyChoose from "../components/home/HomeWhyChoose";
+
 /**
  * HERO IMAGES - put your picture in  src/assets  (nothing is loaded from the internet)
  *
@@ -133,7 +138,8 @@ export default function Home() {
   const navigate = useNavigate();
 
 const nearby = doctors.filter((d) => d.distance <= 50).slice(0, 6);
-  const homeBlogs = getDoctorBlogPosts(doctors).slice(0, 4);
+  // const homeBlogs = getDoctorBlogPosts(doctors).slice(0, 4);
+  const homeBlogs = getDoctorBlogPosts(doctors, 4);
 
   const search = (e) => {
     e.preventDefault();
@@ -344,6 +350,11 @@ const nearby = doctors.filter((d) => d.distance <= 50).slice(0, 6);
           )}
         </div>
       </section> */}
+
+      <HomeAbout />
+      <HomeWhyChoose />
+      <HomeSecondOpinion />
+      <HomeRequestQuote />
 
       {/* Why choose us */}
       <section className="container-x py-14">

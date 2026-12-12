@@ -74,6 +74,7 @@ export function doctorFromUser(user) {
     phone: user.phone,
     registrationNo: user.registrationNo,
     source: "registered",
+    extra: user.extra || {},
   };
 }
 
@@ -215,6 +216,28 @@ export function AuthProvider({ children }) {
     [users]
   );
 
+  const updateProfile = useCallback(
+  (patch) => {
+    if (!sessionId) return { ok: false, error: "Please login again." };
+    const me = users.find((item) => item.id === sessionId);
+    const phone = clean(patch.phone ?? me?.phone);
+    if (users.some((item) => item.id !== sessionId && item.role === me?.role && item.phone === phone)) {
+      return { ok: false, error: "This mobile number is already used by another account." };
+    }
+    const email = String(patch.email ?? me?.email ?? "").trim().toLowerCase();
+    if (users.some((item) => item.id !== sessionId && item.role === me?.role && String(item.email).toLowerCase() === email)) {
+      return { ok: false, error: "This email is already used by another account." };
+    }
+    const next = users.map((item) =>
+      item.id === sessionId ? { ...item, ...patch, name: titleCase(patch.name ?? item.name), phone, email } : item
+    );
+    if (!write(USERS_KEY, next)) return { ok: false, error: "Browser storage is full or blocked." };
+    setUsers(next);
+    return { ok: true };
+  },
+  [users, sessionId]
+);
+
   const logout = useCallback(() => {
     try {
       localStorage.removeItem(SESSION_KEY);
@@ -233,6 +256,7 @@ export function AuthProvider({ children }) {
     register,
     login,
     logout,
+    updateProfile,
     auth,
     openAuth,
     closeAuth,
@@ -246,6 +270,13 @@ export const useAuth = () => {
   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
   return ctx;
 };
+
+
+
+
+
+
+
 
 
 
@@ -322,7 +353,8 @@ export const useAuth = () => {
 //     about:
 //       user.about ||
 //       `${name} is a registered ${user.speciality} specialist at ${user.clinic}, ${user.city}.`,
-//     services: [],
+//     services: user.services?.length ? user.services : [],
+//     teleconsult: Boolean(user.teleconsult),
 //     phone: user.phone,
 //     registrationNo: user.registrationNo,
 //     source: "registered",
@@ -404,6 +436,7 @@ export const useAuth = () => {
 //         phone,
 //         createdAt: new Date().toISOString(),
 //       };
+//       delete record.confirm;
 
 //       if (role === "doctor") {
 //         record.city = titleCase(data.city);
@@ -437,24 +470,27 @@ export const useAuth = () => {
 //       }
 
 //       setUsers(next);
-//       startSession(record.id);
+//       // no auto-login: the person must login after registering
 //       return { ok: true, user: record };
 //     },
 //     [users]
 //   );
 
+//   /** Login = email + password. Account must be registered first. */
 //   const login = useCallback(
-//     (role, identifier, password) => {
-//       const id = lower(identifier);
+//     (role, emailInput, password) => {
 //       const found = users.find(
-//         (item) =>
-//           item.role === role &&
-//           (lower(item.email) === id || item.phone === clean(identifier)) &&
-//           item.password === password
+//         (item) => item.role === role && lower(item.email) === lower(emailInput)
 //       );
 
 //       if (!found) {
-//         return { ok: false, error: "Incorrect email / mobile number or password." };
+//         return {
+//           ok: false,
+//           error: `No ${role} account found with this email. Please register first.`,
+//         };
+//       }
+//       if (found.password !== password) {
+//         return { ok: false, error: "Incorrect password. Please try again." };
 //       }
 
 //       startSession(found.id);
@@ -462,6 +498,24 @@ export const useAuth = () => {
 //     },
 //     [users]
 //   );
+
+//   const updateProfile = useCallback(
+//   (patch) => {
+//     if (!sessionId) return { ok: false, error: "Please login again." };
+//     const me = users.find((item) => item.id === sessionId);
+//     const phone = clean(patch.phone ?? me?.phone);
+//     if (users.some((item) => item.id !== sessionId && item.role === me?.role && item.phone === phone)) {
+//       return { ok: false, error: "This mobile number is already used by another account." };
+//     }
+//     const next = users.map((item) =>
+//       item.id === sessionId ? { ...item, ...patch, name: titleCase(patch.name ?? item.name), phone } : item
+//     );
+//     if (!write(USERS_KEY, next)) return { ok: false, error: "Browser storage is full or blocked." };
+//     setUsers(next);
+//     return { ok: true };
+//   },
+//   [users, sessionId]
+// );
 
 //   const logout = useCallback(() => {
 //     try {
@@ -481,6 +535,7 @@ export const useAuth = () => {
 //     register,
 //     login,
 //     logout,
+//     updateProfile,
 //     auth,
 //     openAuth,
 //     closeAuth,
@@ -494,3 +549,6 @@ export const useAuth = () => {
 //   if (!ctx) throw new Error("useAuth must be used inside AuthProvider");
 //   return ctx;
 // };
+
+
+

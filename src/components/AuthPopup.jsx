@@ -343,7 +343,7 @@ export default function AuthPopup() {
         }
         closeAuth();
         // doctor -> own profile page opens right after login
-        if (result.user.role === "doctor") navigate(`/doctors/${result.user.id}`);
+        if (result.user.role === "doctor") navigate("/doctor");
         return;
       }
 
@@ -778,8 +778,9 @@ export default function AuthPopup() {
 
 
 
+
 // import { useEffect, useState } from "react";
-// import { Link, useNavigate } from "react-router-dom";
+// import { useNavigate } from "react-router-dom";
 // import {
 //   ArrowLeft,
 //   ArrowRight,
@@ -947,7 +948,7 @@ export default function AuthPopup() {
 //   const [serverError, setServerError] = useState("");
 //   const [showPassword, setShowPassword] = useState(false);
 //   const [busy, setBusy] = useState(false);
-//   const [done, setDone] = useState(null);
+//   const [success, setSuccess] = useState(""); // shown on the login tab right after registering
 
 //   // whenever the popup is opened, take role/tab from the caller (header, gate, etc.)
 //   useEffect(() => {
@@ -958,7 +959,7 @@ export default function AuthPopup() {
 //     setForm(EMPTY_FORM);
 //     setErrors({});
 //     setServerError("");
-//     setDone(null);
+//     setSuccess("");
 //   }, [auth.open, auth.role, auth.tab]);
 
 //   useEffect(() => {
@@ -983,17 +984,23 @@ export default function AuthPopup() {
 //   const resetFeedback = () => {
 //     setErrors({});
 //     setServerError("");
+//     setSuccess("");
 //   };
 
 //   const chooseRole = (next) => {
+//     if (next === role) return;
 //     setRole(next);
 //     setStep(0);
+//     setForm(EMPTY_FORM); // clear typed email / password so they don't show under the other role
+//     setShowPassword(false);
 //     resetFeedback();
 //   };
 
 //   const chooseTab = (next) => {
 //     setTab(next);
 //     setStep(0);
+//     setForm(EMPTY_FORM); // login <-> register tabs also start with empty fields
+//     setShowPassword(false);
 //     resetFeedback();
 //   };
 
@@ -1116,6 +1123,8 @@ export default function AuthPopup() {
 //           return;
 //         }
 //         closeAuth();
+//         // doctor -> own profile page opens right after login
+//         if (result.user.role === "doctor") navigate(`/doctors/${result.user.id}`);
 //         return;
 //       }
 
@@ -1130,11 +1139,12 @@ export default function AuthPopup() {
 //         return;
 //       }
 
-//       if (role === "doctor") {
-//         setDone({ role, id: result.user.id, located: Number.isFinite(result.user.lat) });
-//       } else {
-//         closeAuth();
-//       }
+//       // registration done -> show the Login tab (email already filled in)
+//       setForm({ ...EMPTY_FORM, email: result.user.email });
+//       setStep(0);
+//       setTab("login");
+//       setErrors({});
+//       setSuccess("Registration successful! Please login with your email and password.");
 //     } finally {
 //       setBusy(false);
 //     }
@@ -1188,7 +1198,7 @@ export default function AuthPopup() {
 //         className="absolute inset-0 h-full w-full cursor-default bg-navy/50"
 //       />
 
-//       {/* POPUP WIDTH: change max-w-[780px] to make it wider / narrower (old value was max-w-md) */}
+//       {/* POPUP WIDTH: change max-w-[600px] to make it wider / narrower (original was max-w-md) */}
 //       <aside
 //         role="dialog"
 //         aria-modal="true"
@@ -1208,33 +1218,7 @@ export default function AuthPopup() {
 //         </div>
 
 //         <div className="flex-1 overflow-y-auto">
-//           {done ? (
-//             <div className="mx-auto max-w-lg px-5 py-14 text-center sm:px-8">
-//               <CheckCircle2 size={64} className="mx-auto text-brand-600" />
-//               <h2 className="mt-4 text-2xl font-extrabold">Registration successful</h2>
-//               <p className="mt-2 text-slate-600">
-//                 Your doctor profile is now visible in <b>Find a Doctor</b>
-//                 {done.located
-//                   ? " near your clinic location."
-//                   : ". We could not find your exact map position, so it is listed without distance."}
-//               </p>
-//               <div className="mt-6 grid gap-3">
-//                 <button
-//                   onClick={() => {
-//                     closeAuth();
-//                     navigate(`/doctors/${done.id}`);
-//                   }}
-//                   className="btn-primary w-full"
-//                 >
-//                   View my profile
-//                 </button>
-//                 <Link to="/doctors" onClick={closeAuth} className="btn-outline w-full">
-//                   Go to Find a Doctor
-//                 </Link>
-//               </div>
-//             </div>
-//           ) : (
-//             <>
+
 //               {/* title banner */}
 //               <div className="bg-gradient-to-r from-navy to-sky-600 px-5 py-6 text-white sm:px-8">
 //                 <h2 className="text-2xl font-extrabold text-white sm:text-3xl">{heading}</h2>
@@ -1284,6 +1268,12 @@ export default function AuthPopup() {
 
 //                 <form onSubmit={submit} className="mt-6 grid gap-4" noValidate>
 //                   {isSignup && isDoctor && <Stepper steps={DOCTOR_STEPS} current={step} />}
+
+//                   {success && (
+//                     <div className="flex items-start gap-2 rounded-xl border border-brand-200 bg-brand-50 p-3 text-sm font-medium text-brand-800">
+//                       <CheckCircle2 size={19} className="mt-0.5 shrink-0 text-brand-700" /> {success}
+//                     </div>
+//                   )}
 
 //                   {serverError && (
 //                     <div className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-700">
@@ -1552,12 +1542,11 @@ export default function AuthPopup() {
 //                   </p>
 //                 </form>
 //               </div>
-//             </>
-//           )}
 //         </div>
 //       </aside>
 //     </div>
 //   );
 // }
+
 
 

@@ -3,6 +3,7 @@ import { Link, NavLink, useLocation } from "react-router-dom";
 import {
   CalendarDays,
   ChevronDown,
+  ClipboardList,
   FileText,
   Facebook,
   Hospital,
@@ -23,6 +24,7 @@ import TopHeader from "./TopHeader";
 import SearchBox from "./SearchBox";
 import { useLocationContext } from "../context/LocationContext";
 import { useAuth } from "../context/AuthContext";
+import { useQuote } from "../context/QuoteContext";
 import { specialities } from "../data/specialities";
 import { mainLinks, resourceLinks, site } from "../data/site";
 
@@ -39,6 +41,7 @@ const navClass = ({ isActive }) =>
 /** Login button (before login) / profile avatar + menu (after login) */
 function ProfileMenu() {
   const { user, openAuth, logout, isDoctor } = useAuth();
+  const { openQuote } = useQuote();
   const [open, setOpen] = useState(false);
 
   // BEFORE LOGIN: plain "Login" button, no profile symbol
@@ -63,6 +66,7 @@ function ProfileMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Account menu"
+        // className="inline-flex items-center gap-2 border-0 bg-transparent py-1.5 font-semibold text-brand-800 transition hover:text-brand-600"
         className="inline-flex items-center gap-2 rounded-full border border-brand-700 bg-white py-1.5 pl-1.5 pr-1.5 font-semibold text-brand-800 transition hover:bg-brand-50 sm:pr-3"
       >
         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 font-bold uppercase text-white">
@@ -92,7 +96,47 @@ function ProfileMenu() {
                 <Stethoscope size={19} className="text-brand-700" /> My doctor profile
               </Link>
             )}
-            <Link
+                        {isDoctor ? (
+              <Link to="/doctor" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 font-bold text-brand-800">
+                <ClipboardList size={19} className="text-brand-700" /> Doctor dashboard
+              </Link>
+            ) : (
+              <>
+            {/* account links: profile, quotes, second opinions */}
+            {[
+              { to: "/profile", label: "My profile", icon: UserRound },
+              { to: "/profile?tab=opinions", label: "My second opinions", icon: FileText },
+            ].map(({ to, label, icon: Icon }) => (
+              <Link
+                key={to}
+                to={to}
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
+              >
+                <Icon size={19} className="text-brand-700" /> {label}
+              </Link>
+            ))}
+            <button
+              onClick={() => {
+                setOpen(false);
+                openQuote();
+              }}
+              className="mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-left font-bold text-brand-800 hover:bg-brand-100"
+            >
+              <ClipboardList size={19} className="text-brand-700" /> Request a quote
+            </button>
+              </>
+            )}
+            <button
+              onClick={() => {
+                setOpen(false);
+                logout();
+              }}
+              className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
+            >
+              <LogOut size={19} /> Logout
+            </button>
+            {/* <Link
               to="/second-opinion"
               onClick={() => setOpen(false)}
               className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
@@ -107,7 +151,7 @@ function ProfileMenu() {
               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
             >
               <LogOut size={19} /> Logout
-            </button>
+            </button> */}
           </div>
         </>
       )}
@@ -173,6 +217,7 @@ export default function Header() {
   const { pathname } = useLocation();
   const { location, openPopup } = useLocationContext();
   const { user, openAuth, logout } = useAuth();
+  const { openQuote } = useQuote();
   const searchRef = useRef(null);
 
   useEffect(() => {
@@ -421,6 +466,22 @@ export default function Header() {
               <CalendarDays size={20} /> Book Appointment
             </Link>
 
+            <button
+              onClick={() => {
+                setMobileOpen(false);
+                openQuote();
+              }}
+              className="btn-outline mt-3 w-full"
+            >
+              <ClipboardList size={20} /> Request a Quote
+            </button>
+
+            {user && (
+              <Link to="/profile" onClick={() => setMobileOpen(false)} className="btn-outline mt-3 w-full">
+                <UserRound size={19} /> My Account
+              </Link>
+            )}
+
             {user ? (
               <button
                 onClick={() => {
@@ -472,21 +533,29 @@ export default function Header() {
 
 
 
-// import { useEffect, useState } from "react";
+
+
+
+
+// import { useEffect, useRef, useState } from "react";
 // import { Link, NavLink, useLocation } from "react-router-dom";
 // import {
 //   CalendarDays,
 //   ChevronDown,
+//   ClipboardList,
 //   FileText,
 //   Facebook,
+//   Hospital,
 //   Instagram,
 //   Linkedin,
 //   LogOut,
 //   MapPin,
 //   Menu,
+//   Search,
 //   Stethoscope,
 //   Twitter,
 //   UserRound,
+//   Video,
 //   X,
 //   Youtube,
 // } from "lucide-react";
@@ -494,6 +563,7 @@ export default function Header() {
 // import SearchBox from "./SearchBox";
 // import { useLocationContext } from "../context/LocationContext";
 // import { useAuth } from "../context/AuthContext";
+// import { useQuote } from "../context/QuoteContext";
 // import { specialities } from "../data/specialities";
 // import { mainLinks, resourceLinks, site } from "../data/site";
 
@@ -502,35 +572,31 @@ export default function Header() {
 // // "Home" menu is not shown; the logo takes the user to the home page
 // const navLinks = mainLinks.filter((item) => item.to !== "/");
 
-// // const navClass = ({ isActive }) =>
-// //   `inline-flex items-center gap-1 whitespace-nowrap py-2 font-semibold transition hover:text-brand-700 ${
-// //     isActive ? "text-brand-700" : "text-navy"
-// //   }`;
 // const navClass = ({ isActive }) =>
 //   `inline-flex items-center gap-1 whitespace-nowrap py-2 font-semibold transition hover:text-[#00866a] ${
 //     isActive ? "text-[#00866a]" : "text-[#002757]"
 //   }`;
 
-// /** Right side of the main header: Request a Quote + Login / profile */
+// /** Login button (before login) / profile avatar + menu (after login) */
 // function ProfileMenu() {
 //   const { user, openAuth, logout, isDoctor } = useAuth();
+//   const { openQuote } = useQuote();
 //   const [open, setOpen] = useState(false);
 
+//   // BEFORE LOGIN: plain "Login" button, no profile symbol
 //   if (!user) {
 //     return (
 //       <button
 //         onClick={() => openAuth({ tab: "login", role: "patient" })}
-//         className="inline-flex items-center gap-2 rounded-full border border-brand-700 bg-white py-1.5 pl-1.5 pr-1.5 font-semibold text-brand-800 transition hover:bg-brand-50 sm:pr-4"
+//         className="inline-flex h-10 items-center justify-center rounded-full border border-brand-700 bg-white px-4 font-semibold text-brand-800 transition hover:bg-brand-50 sm:px-5"
 //         aria-label="Login"
 //       >
-//         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 text-white">
-//           <UserRound size={20} />
-//         </span>
-//         <span className="hidden sm:inline">Login</span>
+//         Login
 //       </button>
 //     );
 //   }
 
+//   // AFTER LOGIN: profile symbol is visible directly
 //   const firstName = user.name.replace(/^dr\.?\s+/i, "").split(" ")[0];
 
 //   return (
@@ -539,6 +605,7 @@ export default function Header() {
 //         onClick={() => setOpen((v) => !v)}
 //         aria-expanded={open}
 //         aria-label="Account menu"
+//         // className="inline-flex items-center gap-2 border-0 bg-transparent py-1.5 font-semibold text-brand-800 transition hover:text-brand-600"
 //         className="inline-flex items-center gap-2 rounded-full border border-brand-700 bg-white py-1.5 pl-1.5 pr-1.5 font-semibold text-brand-800 transition hover:bg-brand-50 sm:pr-3"
 //       >
 //         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 font-bold uppercase text-white">
@@ -568,7 +635,39 @@ export default function Header() {
 //                 <Stethoscope size={19} className="text-brand-700" /> My doctor profile
 //               </Link>
 //             )}
-//             <Link
+//                         {/* account links: profile, quotes, second opinions */}
+//             {[
+//               { to: "/profile", label: "My profile", icon: UserRound },
+//               { to: "/profile?tab=opinions", label: "My second opinions", icon: FileText },
+//             ].map(({ to, label, icon: Icon }) => (
+//               <Link
+//                 key={to}
+//                 to={to}
+//                 onClick={() => setOpen(false)}
+//                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
+//               >
+//                 <Icon size={19} className="text-brand-700" /> {label}
+//               </Link>
+//             ))}
+//             <button
+//               onClick={() => {
+//                 setOpen(false);
+//                 openQuote();
+//               }}
+//               className="mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-left font-bold text-brand-800 hover:bg-brand-100"
+//             >
+//               <ClipboardList size={19} className="text-brand-700" /> Request a quote
+//             </button>
+//             <button
+//               onClick={() => {
+//                 setOpen(false);
+//                 logout();
+//               }}
+//               className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
+//             >
+//               <LogOut size={19} /> Logout
+//             </button>
+//             {/* <Link
 //               to="/second-opinion"
 //               onClick={() => setOpen(false)}
 //               className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
@@ -583,7 +682,7 @@ export default function Header() {
 //               className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
 //             >
 //               <LogOut size={19} /> Logout
-//             </button>
+//             </button> */}
 //           </div>
 //         </>
 //       )}
@@ -591,15 +690,70 @@ export default function Header() {
 //   );
 // }
 
+// /** Book Appointment dropdown (moved here from the top header). Hidden on small phones: the bottom bar + side menu have it. */
+// // function BookingMenu() {
+// //   const [open, setOpen] = useState(false);
+
+// //   return (
+// //     <div className="relative hidden sm:block">
+// //       <button
+// //         type="button"
+// //         onClick={() => setOpen((value) => !value)}
+// //         aria-expanded={open}
+// //         className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#00866a] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#006e58]"
+// //       >
+// //         <CalendarDays size={17} />
+// //         <span>Book Appointment</span>
+// //         <ChevronDown size={15} className={`transition ${open ? "rotate-180" : ""}`} />
+// //       </button>
+
+// //       {open && (
+// //         <>
+// //           <button
+// //             type="button"
+// //             className="fixed inset-0 z-40 cursor-default"
+// //             aria-label="Close appointment menu"
+// //             onClick={() => setOpen(false)}
+// //           />
+
+// //           <div className="absolute right-0 top-full z-50 mt-2 w-[260px] overflow-hidden rounded-xl border border-[#dcece7] bg-white p-2 text-[#002757] shadow-xl">
+// //             <Link
+// //               to="/appointment?mode=video"
+// //               onClick={() => setOpen(false)}
+// //               className="flex items-center gap-3 rounded-lg px-4 py-3 font-semibold transition hover:bg-[#eaf7f2] hover:text-[#006e58]"
+// //             >
+// //               <Video size={20} className="text-[#00866a]" />
+// //               <span>Teleconsultation Request</span>
+// //             </Link>
+
+// //             <Link
+// //               to="/appointment?mode=in-person"
+// //               onClick={() => setOpen(false)}
+// //               className="flex items-center gap-3 rounded-lg px-4 py-3 font-semibold transition hover:bg-[#eaf7f2] hover:text-[#006e58]"
+// //             >
+// //               <Hospital size={20} className="text-[#00866a]" />
+// //               <span>Book In-Person Appointment</span>
+// //             </Link>
+// //           </div>
+// //         </>
+// //       )}
+// //     </div>
+// //   );
+// // }
+
 // export default function Header() {
 //   const [mobileOpen, setMobileOpen] = useState(false);
+//   const [searchOpen, setSearchOpen] = useState(false);
 //   const [accordion, setAccordion] = useState("");
 //   const { pathname } = useLocation();
 //   const { location, openPopup } = useLocationContext();
 //   const { user, openAuth, logout } = useAuth();
+//   const { openQuote } = useQuote();
+//   const searchRef = useRef(null);
 
 //   useEffect(() => {
 //     setMobileOpen(false);
+//     setSearchOpen(false);
 //   }, [pathname]);
 
 //   useEffect(() => {
@@ -609,14 +763,26 @@ export default function Header() {
 //     };
 //   }, [mobileOpen]);
 
+//   // search panel: focus the input when it opens, close with the Esc key
+//   useEffect(() => {
+//     if (!searchOpen) return undefined;
+
+//     searchRef.current?.querySelector("input")?.focus();
+
+//     const onKey = (event) => {
+//       if (event.key === "Escape") setSearchOpen(false);
+//     };
+//     document.addEventListener("keydown", onKey);
+//     return () => document.removeEventListener("keydown", onKey);
+//   }, [searchOpen]);
+
 //   return (
 //     <>
 //       {/* top header + main header stay together at the top while scrolling */}
 //       <div className="sticky top-0 z-50">
 //         <TopHeader />
 
-// <header className="relative z-10 border-b border-[#dcece7] bg-white shadow-[0_4px_18px_rgba(0,39,87,.08)]">
-//         {/* <header className="relative z-10 border-b border-slate-100 bg-white shadow-[0_4px_18px_rgba(0,36,74,.05)]"> */}
+//         <header className="relative z-10 border-b border-[#dcece7] bg-white shadow-[0_4px_18px_rgba(0,39,87,.08)]">
 //           <div className="container-x flex items-center justify-between gap-3 py-2.5">
 //             {/* LEFT: logo */}
 //             <Link to="/" className="shrink-0" aria-label="NearBy Doctors home">
@@ -679,28 +845,50 @@ export default function Header() {
 //               )}
 //             </nav>
 
-//             {/* RIGHT: Request a Quote + login/profile + mobile menu button */}
-//             <div className="flex shrink-0 items-center gap-2 sm:gap-3">
-//               {/* <Link to="/request-quote" className="btn-primary hidden px-5 py-2.5 md:inline-flex">
-//                 Request a Quote
-//               </Link> */}
-//               <Link
-//                 to="/request-quote"
-//                 className="hidden items-center justify-center rounded-full bg-[#00866a] px-5 py-2.5 font-bold text-white shadow-sm transition hover:bg-[#006e58] md:inline-flex"
+//             {/* RIGHT: search icon | login / profile | Book Appointment | mobile menu button */}
+//             <div className="flex shrink-0 items-center gap-1.5 sm:gap-3">
+//               {/* SEARCH ICON (opens the search panel below the header) */}
+//               <button
+//                 type="button"
+//                 onClick={() => setSearchOpen((value) => !value)}
+//                 aria-label={searchOpen ? "Close search" : "Open search"}
+//                 aria-expanded={searchOpen}
+//                 title="Search"
+//                 className="grid h-10 w-10 place-items-center rounded-full border border-[#002757]/20 bg-white text-[#002757] transition hover:border-[#00866a] hover:bg-[#eaf7f2] hover:text-[#00866a]"
 //               >
-//                 Request a Quote
-//               </Link>
+//                 {searchOpen ? <X size={19} /> : <Search size={19} />}
+//               </button>
+
 //               <ProfileMenu />
+
+//               {/* <BookingMenu /> */}
+
 //               <button
 //                 onClick={() => setMobileOpen(true)}
 //                 aria-label="Open menu"
-//                 className="grid h-11 w-11 place-items-center rounded-full border border-slate-200 text-navy xl:hidden"
+//                 className="grid h-10 w-10 place-items-center rounded-full border border-slate-200 text-navy xl:hidden"
 //               >
 //                 <Menu size={22} />
 //               </button>
 //             </div>
 //           </div>
 //         </header>
+
+//         {/* SEARCH PANEL */}
+//         {searchOpen && (
+//           <div
+//             ref={searchRef}
+//             className="relative z-0 border-b border-[#dcece7] bg-[#f7fbf9] py-3 shadow-[0_6px_16px_rgba(0,39,87,.06)]"
+//           >
+//             <div className="container-x">
+//               <SearchBox
+//                 compact
+//                 className="mx-auto w-full max-w-2xl border-[#cbded6] bg-white"
+//                 onDone={() => setSearchOpen(false)}
+//               />
+//             </div>
+//           </div>
+//         )}
 //       </div>
 
 //       {/* Mobile / tablet side menu */}
@@ -712,7 +900,6 @@ export default function Header() {
 //             className="absolute inset-0 h-full w-full cursor-default bg-navy/50"
 //           />
 //           <aside className="drawer-panel absolute left-0 top-0 flex h-full w-[88%] max-w-sm flex-col overflow-y-auto bg-white p-5 shadow-xl">
-//           {/* <aside className="drawer-panel absolute left-0 top-0 flex h-full w-[88%] max-w-sm flex-col overflow-y-auto bg-white p-5 shadow-soft"> */}
 //             <div className="flex items-center justify-between">
 //               <Link to="/" onClick={() => setMobileOpen(false)} aria-label="Home">
 //                 <img src={LOGO} alt="NearBy Doctors" className="h-11 w-auto" />
@@ -732,13 +919,13 @@ export default function Header() {
 //                 openPopup();
 //               }}
 //               className="mt-5 flex items-center gap-3 rounded-xl border border-[#dcece7] bg-[#f0f8f5] px-4 py-3 text-left font-semibold text-[#002757]"
-//               // className="mt-5 flex items-center gap-3 rounded-xl bg-brand-50 px-4 py-3 text-left font-semibold text-navy"
 //             >
 //               <MapPin className="shrink-0 text-brand-700" />
 //               <span className="min-w-0 flex-1 truncate">{location.label}</span>
 //               <ChevronDown size={18} className="text-brand-700" />
 //             </button>
-//             {/* MOBILE DRAWER SEARCH - ADD BELOW LOCATION */}
+
+//             {/* MOBILE DRAWER SEARCH - BELOW LOCATION */}
 //             <div className="mt-3 block w-full md:hidden">
 //               <SearchBox
 //                 compact
@@ -747,11 +934,10 @@ export default function Header() {
 //               />
 //             </div>
 
-//                 <SearchBox
-//                   className="mt-3 w-full border-[#cbded6] bg-white"
-//                   onDone={() => setMobileOpen(false)}
-//                 />
-//             {/* <SearchBox className="mt-3 border-slate-200" onDone={() => setMobileOpen(false)} /> */}
+//             <SearchBox
+//               className="mt-3 w-full border-[#cbded6] bg-white"
+//               onDone={() => setMobileOpen(false)}
+//             />
 
 //             <nav className="mt-3 flex-1" aria-label="Mobile">
 //               {navLinks.map((item) =>
@@ -807,12 +993,25 @@ export default function Header() {
 //               )}
 //             </nav>
 
-//             <Link to="/request-quote" className="btn-primary mt-5 w-full">
-//               Request a Quote
-//             </Link>
-//             <Link to="/appointment" className="btn-outline mt-3 w-full">
+//             <Link to="/appointment" className="btn-primary mt-5 w-full">
 //               <CalendarDays size={20} /> Book Appointment
 //             </Link>
+
+//             <button
+//               onClick={() => {
+//                 setMobileOpen(false);
+//                 openQuote();
+//               }}
+//               className="btn-outline mt-3 w-full"
+//             >
+//               <ClipboardList size={20} /> Request a Quote
+//             </button>
+
+//             {user && (
+//               <Link to="/profile" onClick={() => setMobileOpen(false)} className="btn-outline mt-3 w-full">
+//                 <UserRound size={19} /> My Account
+//               </Link>
+//             )}
 
 //             {user ? (
 //               <button
@@ -855,7 +1054,6 @@ export default function Header() {
 //     </>
 //   );
 // }
-
 
 
 
