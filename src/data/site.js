@@ -22,6 +22,7 @@ export const mainLinks = [
   { label: "Specialities", to: "/specialities", dropdown: "specialities" },
   { label: "Find a Doctor", to: "/doctors" },
   { label: "Second Opinion", to: "/second-opinion" },
+   { label: "Request a Quote", to: "/request-quote" },
   { label: "Resources", to: "/blogs", dropdown: "resources" },
   { label: "Contact", to: "/contact" }
 ];

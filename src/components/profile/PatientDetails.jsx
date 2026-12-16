@@ -44,7 +44,11 @@ export default function PatientDetails() {
       </div>
       <PhotoPicker />
       {message.text && <p role="status" className={`mt-4 text-sm font-semibold ${message.error ? "text-red-600" : "text-brand-800"}`}>{message.text}</p>}
-      <fieldset disabled={!form} className="mt-5 grid min-w-0 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2">
+      {/* <fieldset disabled={!form} className="mt-5 grid min-w-0 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2"> */}
+      <fieldset
+        disabled={!form}
+        className="mt-5 grid min-w-0 gap-4 border-t border-slate-100 pt-5 sm:grid-cols-2 lg:grid-cols-3"
+      >
           {FIELDS.map(([key, label, type = "text", required, wide]) => {
             const props = {
               value: values[key], className: "field w-full py-2.5 disabled:bg-slate-50",

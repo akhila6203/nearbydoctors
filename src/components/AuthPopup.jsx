@@ -446,7 +446,7 @@ export default function AuthPopup() {
 
               <div className="px-5 py-6 sm:px-8">
                 {/* role switch */}
-                <div className="grid grid-cols-2 gap-1 rounded-full bg-brand-50 p-1">
+                {/* <div className="grid grid-cols-2 gap-1 rounded-full bg-brand-50 p-1">
                   {[
                     { id: "patient", label: "Patient", icon: UserRound },
                     { id: "doctor", label: "Doctor", icon: Stethoscope },
@@ -462,7 +462,7 @@ export default function AuthPopup() {
                       <Icon size={19} /> {label}
                     </button>
                   ))}
-                </div>
+                </div> */}
 
                 {/* login / register tabs */}
                 <div className="mt-4 flex border-b border-slate-200">
@@ -766,6 +766,13 @@ export default function AuthPopup() {
     </div>
   );
 }
+
+
+
+
+
+
+
 
 
 
@@ -1124,7 +1131,7 @@ export default function AuthPopup() {
 //         }
 //         closeAuth();
 //         // doctor -> own profile page opens right after login
-//         if (result.user.role === "doctor") navigate(`/doctors/${result.user.id}`);
+//         if (result.user.role === "doctor") navigate("/doctor");
 //         return;
 //       }
 
@@ -1547,6 +1554,13 @@ export default function AuthPopup() {
 //     </div>
 //   );
 // }
+
+
+
+
+
+
+
 
 
 

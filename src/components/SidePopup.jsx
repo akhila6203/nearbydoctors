@@ -39,7 +39,8 @@ export function SidePopup({ open, onClose, title, subtitle, children }) {
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="popup-right absolute right-0 top-0 flex h-full w-full max-w-[600px] flex-col bg-white shadow-soft"
+        className="popup-right absolute right-0 top-0 flex h-full w-full max-w-[750px] flex-col bg-white shadow-soft"
+        // className="popup-right absolute right-0 top-0 flex h-full w-full max-w-[600px] flex-col bg-white shadow-soft"
       >
         <div className="flex items-start justify-between gap-3 bg-gradient-to-r from-navy to-sky-600 px-5 py-4 text-white sm:px-7">
           <div className="min-w-0">

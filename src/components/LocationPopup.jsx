@@ -12,6 +12,7 @@ import {
 import { useLocationContext } from "../context/LocationContext";
 import {
   POPULAR_AREAS,
+  STATE_CAPITALS,
   searchPlaceSuggestions
 } from "../services/locationService";
 
@@ -281,6 +282,50 @@ useEffect(() => {
               </div>
             )}
           </form>
+
+
+          {/* POPULAR CITIES */}
+          <div className="mt-5">
+
+            <div className="mb-3">
+              <h3 className="text-sm font-bold text-navy">
+                Popular Cities
+              </h3>
+              <p className="mt-1 text-xs text-slate-500">
+                Explore doctors in popular cities
+              </p>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+
+              {STATE_CAPITALS.map((city) => (
+                <button
+                  key={city.label}
+                  type="button"
+                  disabled={busy}
+                  onClick={() => handlePopularArea(city)}
+                  className="
+                    inline-flex items-center
+                    rounded-full
+                    border border-[#cbdcf0]
+                    bg-[#edf4fc]
+                    px-3.5 py-2
+                    text-sm font-semibold
+                    text-[#12345b]
+                    transition-all duration-200
+                    hover:border-[#8bcbb0]
+                    hover:bg-[#e8f7ef]
+                    hover:text-[#087b62]
+                    disabled:opacity-50
+                  "
+                >
+                  {city.label}
+                </button>
+              ))}
+
+            </div>
+          </div>
+
 
           {/* GPS LOCATION */}
           <button

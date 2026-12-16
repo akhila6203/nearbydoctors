@@ -3,6 +3,8 @@ import { Link } from "react-router-dom";
 import { ChevronDown } from "lucide-react";
 import { faqs as defaultFaqs } from "../data/faqs";
 
+import { site } from "../data/site";
+
 export default function FaqSection({ items = defaultFaqs }) {
   // index of the open question (-1 = all closed). First one is open by default.
   const [open, setOpen] = useState(0);
@@ -71,10 +73,19 @@ export default function FaqSection({ items = defaultFaqs }) {
 
         <p className="mt-6 text-center text-sm text-slate-500">
           Still have questions?{" "}
+          <a
+            href={`mailto:${site.email}`}
+            className="font-bold text-brand-700 transition hover:text-brand-900"
+          >
+            Email us →
+          </a>
+        </p>
+        {/* <p className="mt-6 text-center text-sm text-slate-500">
+          Still have questions?{" "}
           <Link to="/contact" className="font-bold text-brand-700 transition hover:text-brand-900">
             Contact us →
           </Link>
-        </p>
+        </p> */}
       </div>
     </section>
   );

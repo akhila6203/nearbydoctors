@@ -30,19 +30,19 @@ const STEPS = ["Appointment Details", "Review & Confirm", "Done"];
 
 /** ?mode=video -> Teleconsultation, ?mode=in-person (or nothing) -> In-Person */
 const MODES = {
-  video: {
-    label: "Teleconsultation Request",
-    type: "Video consultation",
-    icon: Video,
-    section: "Teleconsultation details",
-    button: "Confirm Teleconsultation",
-  },
   "in-person": {
     label: "In-Person Appointment",
     type: "Clinic visit",
     icon: Hospital,
     section: "Appointment details",
     button: "Confirm Appointment",
+  },
+  video: {
+    label: "Teleconsultation Request",
+    type: "Video consultation",
+    icon: Video,
+    section: "Teleconsultation details",
+    button: "Confirm Teleconsultation",
   },
 };
 
@@ -403,7 +403,9 @@ export default function Appointment() {
                   <h2 className="text-2xl font-extrabold text-navy">Appointment Details</h2>
                   <p className="mt-1 text-slate-600">Tell us a few details to book your visit.</p>
 
-                  <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-brand-50 p-1">
+                  {/* <div className="mt-4 grid grid-cols-2 gap-1 rounded-xl bg-brand-50 p-1"> */}
+                  {/* <div className="mt-4 flex justify-center gap-3"> */}
+                  <div className="mt-4 flex justify-start gap-3">
                     {Object.entries(MODES).map(([key, item]) => {
                       const Icon = item.icon;
                       return (
@@ -412,9 +414,14 @@ export default function Appointment() {
                           type="button"
                           onClick={() => switchMode(key)}
                           aria-pressed={modeKey === key}
-                          className={`inline-flex items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold transition sm:text-base ${
-                            modeKey === key ? "bg-brand-700 text-white shadow" : "text-brand-800 hover:bg-brand-100"
-                          }`}
+                         className={`inline-flex w-[220px] max-w-[48%] shrink-0 items-center justify-center gap-2 rounded-lg px-3 py-3 text-sm font-semibold transition sm:text-base ${
+  modeKey === key
+    ? "bg-brand-700 text-white shadow"
+    : "bg-brand-50 text-brand-800 hover:bg-brand-100"
+}`}
+                          // className={`inline-flex items-center justify-center gap-2 rounded-lg px-2 py-2.5 text-sm font-semibold transition sm:text-base ${
+                          //   modeKey === key ? "bg-brand-700 text-white shadow" : "text-brand-800 hover:bg-brand-100"
+                          // }`}
                         >
                           <Icon size={18} className="shrink-0" />
                           <span className="truncate">{item.label}</span>
@@ -653,8 +660,6 @@ export default function Appointment() {
 
 
 
-
-
 // import { useEffect, useMemo, useRef, useState } from "react";
 // import { Link, useSearchParams } from "react-router-dom";
 // import {
@@ -677,6 +682,8 @@ export default function Appointment() {
 // import { FileUploader } from "../components/SidePopup";
 // import { useAuth } from "../context/AuthContext";
 // import { useLocationContext } from "../context/LocationContext";
+
+// import { slotsFor } from "../utils/availability";
 
 // const SLOTS = ["09:00 AM", "09:30 AM", "10:00 AM", "10:30 AM", "11:00 AM", "11:30 AM", "12:00 PM", "04:00 PM", "04:30 PM", "05:00 PM", "05:30 PM", "06:00 PM", "06:30 PM", "07:00 PM"];
 // const CONSULT_FOR = ["Myself", "Child", "Spouse", "Parent", "Other family member"];
@@ -986,7 +993,7 @@ export default function Appointment() {
 //     const next = {};
 //     if (!form.doctor) next.doctor = "Please select a doctor.";
 //     if (!form.date) next.date = "Please choose a date.";
-//     if (!form.slot) next.slot = "Please choose a time.";
+//     if (!form.slot || !slotsFor(doctor?.id, form.date, SLOTS).includes(form.slot)) next.slot = "Please choose an available time.";
 //     if (!form.name.trim()) next.name = "Please enter patient name.";
 //     if (!/^[6-9]\d{9}$/.test(form.phone.trim())) next.phone = "Enter a valid 10 digit mobile number.";
 //     if (!form.city.trim()) next.city = "Please enter your city.";
@@ -1102,7 +1109,7 @@ export default function Appointment() {
 //                       <Field label={isVideo ? "Preferred time" : "Preferred appointment time"} required error={errors.slot}>
 //                         <select value={form.slot} onChange={update("slot")} className={control}>
 //                           <option value="">Select time</option>
-//                           {SLOTS.map((s) => (
+//                           {slotsFor(doctor?.id, form.date, SLOTS).map((s) => (
 //                             <option key={s} value={s}>{s}</option>
 //                           ))}
 //                         </select>
@@ -1294,5 +1301,6 @@ export default function Appointment() {
 //     </>
 //   );
 // }
+
 
 

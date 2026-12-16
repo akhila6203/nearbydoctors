@@ -39,25 +39,73 @@ const navClass = ({ isActive }) =>
   }`;
 
 /** Login button (before login) / profile avatar + menu (after login) */
+
+/** Login dropdown (before login) / profile menu (after login) */
 function ProfileMenu() {
   const { user, openAuth, logout, isDoctor } = useAuth();
   const { openQuote } = useQuote();
   const [open, setOpen] = useState(false);
 
-  // BEFORE LOGIN: plain "Login" button, no profile symbol
+  // BEFORE LOGIN: Login button with Patient / Doctor dropdown
   if (!user) {
     return (
-      <button
-        onClick={() => openAuth({ tab: "login", role: "patient" })}
-        className="inline-flex h-10 items-center justify-center rounded-full border border-brand-700 bg-white px-4 font-semibold text-brand-800 transition hover:bg-brand-50 sm:px-5"
-        aria-label="Login"
+      <div
+        className="relative"
+        onMouseEnter={() => setOpen(true)}
+        onMouseLeave={() => setOpen(false)}
       >
-        Login
-      </button>
+        <button
+          type="button"
+          onClick={() => setOpen((value) => !value)}
+          aria-expanded={open}
+          aria-haspopup="true"
+          className="inline-flex h-10 items-center justify-center gap-2 rounded-full border border-brand-700 bg-white px-4 font-semibold text-brand-800 transition hover:bg-brand-50 sm:px-5"
+        >
+          Login
+          <ChevronDown
+            size={16}
+            className={`transition ${open ? "rotate-180" : ""}`}
+          />
+        </button>
+
+        {open && (
+          <div className="absolute right-0 top-full z-50 w-52 pt-2">
+            <div className="overflow-hidden rounded-xl border border-slate-100 bg-white p-2 shadow-xl">
+              <p className="px-3 py-2 text-xs font-semibold uppercase tracking-wide text-slate-400">
+                Continue as
+              </p>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openAuth({ tab: "login", role: "patient" });
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[18px] font-semibold text-navy transition hover:bg-brand-50 hover:text-brand-700"
+              >
+                <UserRound size={19} className="text-brand-700" />
+                Patient / User
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setOpen(false);
+                  openAuth({ tab: "login", role: "doctor" });
+                }}
+                className="flex w-full items-center gap-3 rounded-lg px-3 py-3 text-left text-[18px] font-semibold text-navy transition hover:bg-brand-50 hover:text-brand-700"
+              >
+                <Stethoscope size={19} className="text-brand-700" />
+                Doctor
+              </button>
+            </div>
+          </div>
+        )}
+      </div>
     );
   }
 
-  // AFTER LOGIN: profile symbol is visible directly
+  // AFTER LOGIN: keep existing profile menu
   const firstName = user.name.replace(/^dr\.?\s+/i, "").split(" ")[0];
 
   return (
@@ -66,67 +114,85 @@ function ProfileMenu() {
         onClick={() => setOpen((v) => !v)}
         aria-expanded={open}
         aria-label="Account menu"
-        // className="inline-flex items-center gap-2 border-0 bg-transparent py-1.5 font-semibold text-brand-800 transition hover:text-brand-600"
         className="inline-flex items-center gap-2 rounded-full border border-brand-700 bg-white py-1.5 pl-1.5 pr-1.5 font-semibold text-brand-800 transition hover:bg-brand-50 sm:pr-3"
       >
         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 font-bold uppercase text-white">
           {firstName.charAt(0)}
         </span>
         <span className="hidden max-w-[90px] truncate sm:inline">{firstName}</span>
-        <ChevronDown size={16} className={`hidden sm:block ${open ? "rotate-180 transition" : "transition"}`} />
+        <ChevronDown
+          size={16}
+          className={`hidden sm:block ${open ? "rotate-180 transition" : "transition"}`}
+        />
       </button>
 
       {open && (
         <>
-          <button className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => setOpen(false)} />
+          <button
+            className="fixed inset-0 z-40 cursor-default"
+            aria-label="Close menu"
+            onClick={() => setOpen(false)}
+          />
           <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-xl">
             <div className="border-b border-slate-100 px-3 pb-3 pt-2">
               <p className="truncate font-bold text-navy">{user.name}</p>
               <p className="truncate text-sm text-slate-500">{user.email}</p>
               <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-0.5 text-sm font-semibold capitalize text-brand-800">
-                {isDoctor ? <Stethoscope size={14} /> : <UserRound size={14} />} {user.role}
+                {isDoctor ? <Stethoscope size={14} /> : <UserRound size={14} />}
+                {user.role}
               </span>
             </div>
+
             {isDoctor && (
               <Link
                 to={`/doctors/${user.id}`}
                 onClick={() => setOpen(false)}
                 className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
               >
-                <Stethoscope size={19} className="text-brand-700" /> My doctor profile
+                <Stethoscope size={19} className="text-brand-700" />
+                My doctor profile
               </Link>
             )}
-                        {isDoctor ? (
-              <Link to="/doctor" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 font-bold text-brand-800">
-                <ClipboardList size={19} className="text-brand-700" /> Doctor dashboard
+
+            {isDoctor ? (
+              <Link
+                to="/doctor"
+                onClick={() => setOpen(false)}
+                className="flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 font-bold text-brand-800"
+              >
+                <ClipboardList size={19} className="text-brand-700" />
+                Doctor dashboard
               </Link>
             ) : (
               <>
-            {/* account links: profile, quotes, second opinions */}
-            {[
-              { to: "/profile", label: "My profile", icon: UserRound },
-              { to: "/profile?tab=opinions", label: "My second opinions", icon: FileText },
-            ].map(({ to, label, icon: Icon }) => (
-              <Link
-                key={to}
-                to={to}
-                onClick={() => setOpen(false)}
-                className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
-              >
-                <Icon size={19} className="text-brand-700" /> {label}
-              </Link>
-            ))}
-            <button
-              onClick={() => {
-                setOpen(false);
-                openQuote();
-              }}
-              className="mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-left font-bold text-brand-800 hover:bg-brand-100"
-            >
-              <ClipboardList size={19} className="text-brand-700" /> Request a quote
-            </button>
+                {[
+                  { to: "/profile", label: "My profile", icon: UserRound },
+                  { to: "/profile?tab=opinions", label: "My second opinions", icon: FileText },
+                ].map(({ to, label, icon: Icon }) => (
+                  <Link
+                    key={to}
+                    to={to}
+                    onClick={() => setOpen(false)}
+                    className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
+                  >
+                    <Icon size={19} className="text-brand-700" />
+                    {label}
+                  </Link>
+                ))}
+
+                <button
+                  onClick={() => {
+                    setOpen(false);
+                    openQuote();
+                  }}
+                  className="mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-left font-bold text-brand-800 hover:bg-brand-100"
+                >
+                  <ClipboardList size={19} className="text-brand-700" />
+                  Request a quote
+                </button>
               </>
             )}
+
             <button
               onClick={() => {
                 setOpen(false);
@@ -134,24 +200,9 @@ function ProfileMenu() {
               }}
               className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
             >
-              <LogOut size={19} /> Logout
+              <LogOut size={19} />
+              Logout
             </button>
-            {/* <Link
-              to="/second-opinion"
-              onClick={() => setOpen(false)}
-              className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
-            >
-              <FileText size={19} className="text-brand-700" /> Second opinion
-            </Link>
-            <button
-              onClick={() => {
-                setOpen(false);
-                logout();
-              }}
-              className="flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
-            >
-              <LogOut size={19} /> Logout
-            </button> */}
           </div>
         </>
       )}
@@ -159,50 +210,104 @@ function ProfileMenu() {
   );
 }
 
-/** Book Appointment dropdown (moved here from the top header). Hidden on small phones: the bottom bar + side menu have it. */
-// function BookingMenu() {
+// function ProfileMenu() {
+//   const { user, openAuth, logout, isDoctor } = useAuth();
+//   const { openQuote } = useQuote();
 //   const [open, setOpen] = useState(false);
 
-//   return (
-//     <div className="relative hidden sm:block">
+//   // BEFORE LOGIN: plain "Login" button, no profile symbol
+//   if (!user) {
+//     return (
 //       <button
-//         type="button"
-//         onClick={() => setOpen((value) => !value)}
-//         aria-expanded={open}
-//         className="inline-flex h-10 items-center gap-1.5 rounded-full bg-[#00866a] px-4 text-sm font-bold text-white shadow-sm transition hover:bg-[#006e58]"
+//         onClick={() => openAuth({ tab: "login", role: "patient" })}
+//         className="inline-flex h-10 items-center justify-center rounded-full border border-brand-700 bg-white px-4 font-semibold text-brand-800 transition hover:bg-brand-50 sm:px-5"
+//         aria-label="Login"
 //       >
-//         <CalendarDays size={17} />
-//         <span>Book Appointment</span>
-//         <ChevronDown size={15} className={`transition ${open ? "rotate-180" : ""}`} />
+//         Login
+//       </button>
+//     );
+//   }
+
+//   // AFTER LOGIN: profile symbol is visible directly
+//   const firstName = user.name.replace(/^dr\.?\s+/i, "").split(" ")[0];
+
+//   return (
+//     <div className="relative">
+//       <button
+//         onClick={() => setOpen((v) => !v)}
+//         aria-expanded={open}
+//         aria-label="Account menu"
+//         // className="inline-flex items-center gap-2 border-0 bg-transparent py-1.5 font-semibold text-brand-800 transition hover:text-brand-600"
+//         className="inline-flex items-center gap-2 rounded-full border border-brand-700 bg-white py-1.5 pl-1.5 pr-1.5 font-semibold text-brand-800 transition hover:bg-brand-50 sm:pr-3"
+//       >
+//         <span className="grid h-9 w-9 place-items-center rounded-full bg-brand-700 font-bold uppercase text-white">
+//           {firstName.charAt(0)}
+//         </span>
+//         <span className="hidden max-w-[90px] truncate sm:inline">{firstName}</span>
+//         <ChevronDown size={16} className={`hidden sm:block ${open ? "rotate-180 transition" : "transition"}`} />
 //       </button>
 
 //       {open && (
 //         <>
-//           <button
-//             type="button"
-//             className="fixed inset-0 z-40 cursor-default"
-//             aria-label="Close appointment menu"
-//             onClick={() => setOpen(false)}
-//           />
-
-//           <div className="absolute right-0 top-full z-50 mt-2 w-[260px] overflow-hidden rounded-xl border border-[#dcece7] bg-white p-2 text-[#002757] shadow-xl">
-//             <Link
-//               to="/appointment?mode=video"
-//               onClick={() => setOpen(false)}
-//               className="flex items-center gap-3 rounded-lg px-4 py-3 font-semibold transition hover:bg-[#eaf7f2] hover:text-[#006e58]"
+//           <button className="fixed inset-0 z-40 cursor-default" aria-label="Close menu" onClick={() => setOpen(false)} />
+//           <div className="absolute right-0 top-full z-50 mt-2 w-64 overflow-hidden rounded-2xl border border-slate-100 bg-white p-2 shadow-xl">
+//             <div className="border-b border-slate-100 px-3 pb-3 pt-2">
+//               <p className="truncate font-bold text-navy">{user.name}</p>
+//               <p className="truncate text-sm text-slate-500">{user.email}</p>
+//               <span className="mt-2 inline-flex items-center gap-1 rounded-full bg-brand-50 px-3 py-0.5 text-sm font-semibold capitalize text-brand-800">
+//                 {isDoctor ? <Stethoscope size={14} /> : <UserRound size={14} />} {user.role}
+//               </span>
+//             </div>
+//             {isDoctor && (
+//               <Link
+//                 to={`/doctors/${user.id}`}
+//                 onClick={() => setOpen(false)}
+//                 className="mt-1 flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
+//               >
+//                 <Stethoscope size={19} className="text-brand-700" /> My doctor profile
+//               </Link>
+//             )}
+//                         {isDoctor ? (
+//               <Link to="/doctor" onClick={() => setOpen(false)} className="flex items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 font-bold text-brand-800">
+//                 <ClipboardList size={19} className="text-brand-700" /> Doctor dashboard
+//               </Link>
+//             ) : (
+//               <>
+//             {/* account links: profile, quotes, second opinions */}
+//             {[
+//               { to: "/profile", label: "My profile", icon: UserRound },
+//               { to: "/profile?tab=opinions", label: "My second opinions", icon: FileText },
+//             ].map(({ to, label, icon: Icon }) => (
+//               <Link
+//                 key={to}
+//                 to={to}
+//                 onClick={() => setOpen(false)}
+//                 className="flex items-center gap-3 rounded-lg px-3 py-2.5 font-semibold text-navy hover:bg-brand-50 hover:text-brand-800"
+//               >
+//                 <Icon size={19} className="text-brand-700" /> {label}
+//               </Link>
+//             ))}
+//             <button
+//               onClick={() => {
+//                 setOpen(false);
+//                 openQuote();
+//               }}
+//               className="mt-1 flex w-full items-center gap-3 rounded-lg bg-brand-50 px-3 py-2.5 text-left font-bold text-brand-800 hover:bg-brand-100"
 //             >
-//               <Video size={20} className="text-[#00866a]" />
-//               <span>Teleconsultation Request</span>
-//             </Link>
-
-//             <Link
-//               to="/appointment?mode=in-person"
-//               onClick={() => setOpen(false)}
-//               className="flex items-center gap-3 rounded-lg px-4 py-3 font-semibold transition hover:bg-[#eaf7f2] hover:text-[#006e58]"
+//               <ClipboardList size={19} className="text-brand-700" /> Request a quote
+//             </button>
+//               </>
+//             )}
+//             <button
+//               onClick={() => {
+//                 setOpen(false);
+//                 logout();
+//               }}
+//               className="mt-1 flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left font-semibold text-red-600 hover:bg-red-50"
 //             >
-//               <Hospital size={20} className="text-[#00866a]" />
-//               <span>Book In-Person Appointment</span>
-//             </Link>
+//               <LogOut size={19} /> Logout
+//             </button>
+           
 //           </div>
 //         </>
 //       )}

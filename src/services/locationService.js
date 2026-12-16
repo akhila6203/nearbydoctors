@@ -21,6 +21,18 @@ export const POPULAR_AREAS = [
   { label: "Benz Circle, Vijayawada", pincode: "520010", lat: 16.5062, lng: 80.648 }
 ];
 
+
+// Popular state capitals / major cities shown below location search
+export const STATE_CAPITALS = [
+  { label: "Hyderabad", pincode: "", lat: 17.3850, lng: 78.4867 },
+  { label: "Bengaluru", pincode: "", lat: 12.9716, lng: 77.5946 },
+  { label: "Chennai", pincode: "", lat: 13.0827, lng: 80.2707 },
+  { label: "Mumbai", pincode: "", lat: 19.0760, lng: 72.8777 },
+  { label: "Kolkata", pincode: "", lat: 22.5726, lng: 88.3639 },
+  { label: "New Delhi", pincode: "", lat: 28.6139, lng: 77.2090 },
+];
+
+
 export const isPincode = (value) => /^\d{6}$/.test(value.trim());
 
 /** Browser GPS (real-time). The permission bubble is controlled by the browser. */
